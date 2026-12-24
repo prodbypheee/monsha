@@ -18,7 +18,7 @@
 import fs from 'node:fs';
 import vm from 'node:vm';
 
-export function accendiSW(file = 'monsha/sw.js', risposta = { ok: true, dati: {} }) {
+export function accendiSW(file = 'monsha/sw.js', risposta = { ok: true, dati: {} }, pagine = []) {
   const ascoltatori = {};
   const inviate  = [];   // le fetch partite
   const mostrate = [];   // le notifiche mostrate
@@ -43,7 +43,7 @@ export function accendiSW(file = 'monsha/sw.js', risposta = { ok: true, dati: {}
       }
     },
     clients: {
-      matchAll: async () => [],
+      matchAll: async () => pagine,
       openWindow: async indirizzo => { aperte.push(indirizzo); }
     },
     skipWaiting: () => {}

@@ -2661,6 +2661,7 @@
         $('pushStato').classList.toggle('on', attiva);
         $('pushAccendi').hidden = attiva;
         $('pushSpegni').hidden = !attiva;
+        $('pushMia').hidden = !attiva;
         if (!supportate()) {
           $('pushAccendi').hidden = true;
           esito($('pushEsito'),
@@ -2720,6 +2721,75 @@
           esito(box, 'Non sono riuscito ad attivarle su questo dispositivo. Riprova, o rispondi da qui.');
         }
 
+        btn.disabled = false;
+        btn.textContent = testo;
+        mostraStatoPush();
+      });
+
+      /* ---- la prova sul proprio telefono ----
+         Si percorre la strada intera e si dice dove si ferma: il
+         server conosce questo telefono? Apple o Google hanno preso la
+         notifica? e arrivata al telefono? Se il collegamento e vecchio
+         lo si rifa e si riprova, una volta sola. */
+      async function rifaiPush() {
+        const reg = await navigator.serviceWorker.register('/sw.js');
+        await navigator.serviceWorker.ready;
+        const vecchia = await reg.pushManager.getSubscription();
+        if (vecchia) {
+          await apiConv('push-esci', { endpoint: vecchia.endpoint });
+          await vecchia.unsubscribe();
+        }
+        const sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true, applicationServerKey: daBase64(chiavePush) });
+        const r = await apiConv('push-iscrivi', { sottoscrizione: sub.toJSON() });
+        if (!r.ok) throw new Error(r.dati.errore || 'rifiutata');
+        segnaPush('accese');
+        return sub;
+      }
+
+      const attendiProva = () => new Promise(ok => {
+        const fine = v => { clearTimeout(t); navigator.serviceWorker.removeEventListener('message', senti); ok(v); };
+        const senti = e => { if (e.data && e.data.tipo === 'prova-arrivata') fine(true); };
+        const t = setTimeout(() => fine(false), 15000);
+        navigator.serviceWorker.addEventListener('message', senti);
+        // Con addEventListener i messaggi restano in coda finche non lo si dice.
+        navigator.serviceWorker.startMessages();
+      });
+
+      $('pushMia').addEventListener('click', async () => {
+        const btn = $('pushMia'), box = $('pushEsito'), testo = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Provo…';
+        esito(box, '');
+        try {
+          await aggiornaSW();
+          let sub = await sottoscrizione();
+          let arrivo = attendiProva();
+          let r = await apiConv('push-mia', { endpoint: sub && sub.endpoint });
+          let rifatto = false;
+
+          if (r.ok && !(r.dati.questo && r.dati.questo.ok)) {
+            sub = await rifaiPush();
+            rifatto = true;
+            arrivo = attendiProva();
+            r = await apiConv('push-mia', { endpoint: sub.endpoint });
+          }
+
+          const q = r.dati.questo;
+          if (!r.ok) esito(box, r.dati.errore || 'La prova non è partita.');
+          else if (!q || !q.ok)
+            esito(box, 'Il servizio di notifiche ha rifiutato questo telefono (codice ' +
+              (q ? q.codice : 'nessuno') + '). Manda questo numero all’amministratore.');
+          else if (await arrivo)
+            esito(box, (rifatto ? 'Il collegamento era vecchio: l’ho rifatto. ' : '') +
+              'Arrivata su questo telefono. Se non l’hai vista o sentita, guarda nelle impostazioni ' +
+              'del telefono: notifiche di Monaci o del browser, e modalità Non disturbare.', true);
+          else
+            esito(box, 'Partita, ma dopo 15 secondi qui non è arrivata. Controlla la connessione e il ' +
+              'risparmio energetico, poi riprova. Se non cambia, premi «Spegni» e riattivale.');
+        } catch {
+          esito(box, 'Non riesco a ricollegare questo telefono. Premi «Spegni», poi «Attiva le notifiche».');
+        }
         btn.disabled = false;
         btn.textContent = testo;
         mostraStatoPush();

@@ -36,7 +36,7 @@ import {
 import { siConvoca } from '../lib/rosa.mjs';
 
 import {
-  chiavePubblica, iscrivi, disiscrivi, sottoscrizioneValida,
+  chiavePubblica, iscrivi, disiscrivi, sottoscrizioneValida, mandaEdiTutto,
   manda, pushConfigurato, sottoscrizioniDi
 } from '../lib/push.mjs';
 
@@ -739,6 +739,35 @@ async function pushIscrivi(req, segreto) {
   return json({ ok: true });
 }
 
+/* Una prova che suona solo sui dispositivi di chi la chiede.
+
+   "A me non arrivano" si controllava soltanto facendo vibrare tutta la
+   squadra. Questa la puo premere chiunque, e risponde per il telefono
+   che ha in mano: il server lo conosce? Apple o Google l'hanno presa? */
+async function pushMia(req, segreto) {
+  const g = await esigiMembro(req, segreto);
+  if (g.errore) return g.errore;
+
+  if (!pushConfigurato())
+    return errore('Sul server mancano le chiavi VAPID: nessuna notifica puo partire.', 503);
+
+  const corpo = await req.json().catch(() => ({}));
+  const esiti = await mandaEdiTutto(chiave(g.utente.email), {
+    titolo: 'Funziona 🥋',
+    testo:  'Le notifiche dei Monaci arrivano su questo dispositivo.',
+    tag:    'prova-mia',
+    prova:  true,
+    vai:    new URL(req.url).origin + '/area-riservata'
+  }, 600);
+
+  const questo = esiti.find(e => e.endpoint === corpo.endpoint);
+  return json({
+    ok: true,
+    questo: questo ? { ok: questo.ok, codice: questo.codice } : null,
+    altri: esiti.filter(e => e !== questo && e.ok).length
+  });
+}
+
 /* Una notifica di prova a TUTTA la squadra, adesso.
 
    Solo l'amministratore: e un bottone che fa vibrare venti telefoni,
@@ -863,6 +892,7 @@ export default async (req) => {
     if (req.method === 'POST' && azione === 'provinante-via') return await togliProvinante(req, segreto);
     if (req.method === 'POST' && azione === 'push-iscrivi') return await pushIscrivi(req, segreto);
     if (req.method === 'POST' && azione === 'push-esci')    return await pushEsci(req, segreto);
+    if (req.method === 'POST' && azione === 'push-mia')     return await pushMia(req, segreto);
     if (req.method === 'POST' && azione === 'push-prova')   return await pushProva(req, segreto);
     if (req.method === 'POST' && azione === 'riepilogo-prova') return await riepilogoProva(req, segreto);
     return errore('Azione sconosciuta.', 404);
