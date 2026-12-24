@@ -247,6 +247,14 @@ L'indirizzo di rete non si conserva in chiaro e non si mostra da
 nessuna parte: se ne tiene solo un'impronta, che serve a sapere «e lo
 stesso di prima?» e non «qual e».
 
+### La notifica a chi gestisce
+
+A ogni candidatura, e a ogni richiesta di accesso all'area riservata,
+arriva una notifica ad amministratore, capitano e amministrazione, se le
+hanno accese sul telefono. Toccandola si apre la Gestione. Parte subito,
+senza passare dalla sveglia, e aspetta due giorni un telefono spento. Il
+numero di telefono non c'è: si legge a schermo bloccato.
+
 ### Il gruppo provini su WhatsApp
 
 Sotto ogni candidatura che ha lasciato un numero c’è un bottone

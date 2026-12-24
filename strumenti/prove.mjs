@@ -1164,6 +1164,16 @@ await provaLenta('un avviso della bacheca non si sporca di istruzioni', async ()
   assert.equal(n.opzioni.body, 'Nuovo avviso');
 });
 
+await provaLenta('due candidature sono due notifiche, non una sola', async () => {
+  const sw = accendiSW();
+  const una = await sw.arrivaNotifica({ titolo: 'x', testo: 'a', tag: 'candidatura-Uno', vai: '/area-riservata?tab=gestione' });
+  assert.equal(una.opzioni.tag, 'candidatura-Uno');
+  assert.equal(una.opzioni.body, 'a', 'niente "tocca qui per rispondere"');
+  assert.equal(una.opzioni.data.vai, '/area-riservata?tab=gestione');
+  const allenamento = await sw.arrivaNotifica(CARICO);
+  assert.equal(allenamento.opzioni.tag, 'convocazione-2026-09-03', 'le convocazioni restano come prima');
+});
+
 await provaLenta('premendo PRESENTE parte presente', async () => {
   /* La segnalazione era esattamente questa: "su Android premo
      presente e mi segna assente". Qui si vede cosa parte davvero. */
