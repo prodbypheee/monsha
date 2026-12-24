@@ -150,7 +150,7 @@
     const foto = [
       ['gal-1-tempio',      'Il cancello del tempio'],
       ['gal-2-controller',  'Dove si decide tutto'],
-      ['gal-3-bacheca',     'Venti titoli in bacheca'],
+      ['gal-3-bacheca',     'Ventuno titoli in bacheca'],
       ['gal-4-curva',       'La curva sotto i fumogeni'],
       ['gal-5-lavagna',     'Moduli provati, non improvvisati'],
       ['gal-6-spogliatoio', "Prima dell'ingresso in campo"],
@@ -767,6 +767,7 @@
       $('arAvvisoSegno').textContent = segno;
       $('arAvvisoTit').textContent = titolo;
       $('arAvvisoTesto').textContent = testo;
+      $('arAvvisoRiprova').hidden = true;
       schermata('arAvviso');
     }
 
@@ -1786,6 +1787,10 @@
           b.setAttribute('aria-pressed', String(giorni[i] === attivo)));
       }
 
+      /* Le leggende del club guardano e non rispondono: chi e fuori
+         dalle convocazioni lo dice il server. */
+      const risponde = () => !(io && io.convocato === false);
+
       function svuotaGiornata() {
         attivo = null;
         $('convSolleciti').hidden = true;
@@ -1809,8 +1814,9 @@
         segnaChip();
         $('convEtichetta').textContent = vicinanza(data);
         $('convQuando').textContent = maiuscola(inLettere(data));
-        $('convScelta').hidden = false;
-        esito($('convEsito'), '');
+        $('convScelta').hidden = $('convOra').hidden = !risponde();
+        esito($('convEsito'), risponde() ? ''
+          : 'Sei fra le Icons del club: puoi guardare chi c’è, ma non fai parte delle convocazioni.');
         segnaScelta(null, true);
         await caricaGiornata(data, true);
       }
@@ -2600,6 +2606,55 @@
       }
       aggiornaSW();
 
+      /* ---- la pagina e il server devono raccontare la stessa cosa ----
+         "Attive" qui sopra lo dice il browser: ha una sottoscrizione in
+         tasca. Ma a mandare e il server, e il suo elenco puo averla
+         persa — Google e Apple ogni tanto le cambiano, e il server
+         cancella quelle che tornano indietro. Il telefono restava
+         "attivo" per sempre e non suonava piu.
+
+         Quindi a ogni ingresso la si riconsegna: stesso indirizzo,
+         stessa voce, nessun doppione. E se le notifiche erano accese ma
+         la sottoscrizione e sparita, o e stata fatta con una chiave che
+         il server non usa piu, se ne fa una nuova. Il permesso c'e gia,
+         quindi non compare nessuna domanda.
+
+         Chi le ha spente dal bottone resta spento: e a questo che serve
+         il segno in memoria. */
+      const SEGNO_PUSH = 'ms_notifiche';
+      const segnaPush = v => { try { localStorage.setItem(SEGNO_PUSH, v); } catch { /* memoria negata */ } };
+      const segnoPush = () => { try { return localStorage.getItem(SEGNO_PUSH); } catch { return null; } };
+
+      const stessaChiave = sub => {
+        const sua = sub.options && sub.options.applicationServerKey;
+        if (!sua) return true;            // il browser non la dice: ci si fida
+        const a = new Uint8Array(sua), b = daBase64(chiavePush);
+        return a.length === b.length && a.every((x, i) => x === b[i]);
+      };
+
+      async function allineaPush() {
+        if (!supportate() || !chiavePush || Notification.permission !== 'granted') return;
+        try {
+          let sub = await sottoscrizione();
+          let rifare = !sub && segnoPush() === 'accese';
+
+          if (sub && !stessaChiave(sub)) {
+            await sub.unsubscribe();
+            sub = null; rifare = true;
+          }
+          if (rifare) {
+            const reg = await navigator.serviceWorker.register('/sw.js');
+            await navigator.serviceWorker.ready;
+            sub = await reg.pushManager.subscribe({
+              userVisibleOnly: true, applicationServerKey: daBase64(chiavePush) });
+          }
+          if (!sub) return;
+
+          segnaPush('accese');
+          await apiConv('push-iscrivi', { sottoscrizione: sub.toJSON() });
+        } catch { /* si riprova al prossimo ingresso */ }
+      }
+
       async function mostraStatoPush() {
         const attiva = !!(await sottoscrizione()) && Notification.permission === 'granted';
         $('pushStato').textContent = attiva ? 'attive' : 'spente';
@@ -2659,6 +2714,7 @@
           });
           const r = await apiConv('push-iscrivi', { sottoscrizione: sub.toJSON() });
           if (!r.ok) throw new Error(r.dati.errore || 'rifiutata');
+          segnaPush('accese');
           esito(box, 'Fatto: ti avviso io nei giorni di allenamento.', true);
         } catch (e) {
           esito(box, 'Non sono riuscito ad attivarle su questo dispositivo. Riprova, o rispondi da qui.');
@@ -2703,6 +2759,7 @@
       });
 
       $('pushSpegni').addEventListener('click', async () => {
+        segnaPush('spente');
         const sub = await sottoscrizione();
         if (sub) {
           await apiConv('push-esci', { endpoint: sub.endpoint });
@@ -2750,11 +2807,12 @@
 
         box.hidden = false;
         box.textContent = r.ok
-          ? 'Biglietto lasciato.\n\nEntro mezz’ora l’orologio deve passare e far ' +
-            'suonare tutti i telefoni da solo, senza che nessuno tocchi niente.\n' +
-            'Se arriva, la catena funziona: GitHub bussa, il sito si sveglia, e manda.\n\n' +
-            'Se dopo mezz’ora non è arrivato niente, ripremi «Perché non è arrivata?»: ' +
-            'la prima riga dirà se l’orologio è passato.'
+          ? 'Biglietto lasciato.\n\nAl prossimo passaggio l’orologio fa suonare tutti i ' +
+            'telefoni da solo. Se arriva, la catena funziona: GitHub bussa, il sito si ' +
+            'sveglia, e manda.\n\n' +
+            'Nelle ore prima di un allenamento passa ogni mezz’ora, altrimenti può metterci ' +
+            'di più, e dopo un’ora il biglietto scade. Per farlo passare subito: su GitHub, ' +
+            'Actions → Orologio → Run workflow.'
           : (r.dati.errore || 'Non riesco a lasciare il biglietto.');
       });
 
@@ -2840,8 +2898,9 @@
         });
 
         righe.push('',
-          'Membri approvati:      ' + d.membri,
+          'Membri convocati:      ' + d.membri,
           'Con notifiche accese:  ' + d.conNotifiche + ' (su ' + d.telefoni + ' dispositivi)',
+          'I tuoi dispositivi:    ' + d.miei,
           '',
           'Chiavi notifiche:      ' + si(d.configurato.push),
           'Posta:                 ' + si(d.configurato.posta),
@@ -2850,12 +2909,13 @@
         /* La riga che conta: invece di lasciare interpretare
            l'elenco, si dice qual e la causa piu probabile. */
         let verdetto;
-        const fermo = !d.orologio || (Date.now() - Date.parse(d.orologio.quando)) > 90 * 60000;
+        const fermo = !d.orologio || (Date.now() - Date.parse(d.orologio.quando)) > 12 * 3600000;
         if (fermo) verdetto = 'L’orologio non gira: la funzione programmata non viene chiamata. È questo il guasto, non le notifiche.';
         else if (!d.allenamentoOggi) verdetto = 'Oggi non è giorno di allenamento: è normale che non sia arrivato niente.';
         else if (!d.configurato.push) verdetto = 'Mancano le chiavi VAPID sul server: nessuna notifica può partire.';
         else if (!d.conNotifiche) verdetto = 'Nessuno ha acceso le notifiche: non c’è nessun telefono da raggiungere.';
-        else if (d.adesso.ora >= 9 && !d.inviate.mattina) verdetto = 'Le 8:30 sono passate e il buongiorno non risulta partito: l’orologio non ha girato.';
+        else if (!d.miei) verdetto = 'Il server non ha nessun tuo dispositivo: su questo telefono riaccendi le notifiche dalla scheda Notifiche.';
+        else if (d.adesso.ora >= 13 && !d.inviate.mattina) verdetto = 'Il buongiorno di stamattina non risulta partito: l’orologio non ha girato in tempo.';
         else verdetto = 'Le fasce già passate risultano partite: se un telefono non ha suonato, il problema è su quel telefono.';
 
         righe.push('', verdetto);
@@ -2963,6 +3023,7 @@
         giorni = r.dati.giorni;
         orizzonte = r.dati.orizzonte || 35;
         chiavePush = (r.dati.push && r.dati.push.chiave) || '';
+        vestiSveglia(r.dati.svegliaFerma);
 
         $('convCapitano').hidden = !io.convoca;
         if (io.convoca) {
@@ -2990,7 +3051,7 @@
            anticipo per tutti quelli programmati, scorrendoli con le
            frecce. Si apre su oggi se oggi si allena, altrimenti sul
            primo che viene. */
-        $('arOggi').hidden = !giorni.length;
+        $('arOggi').hidden = !giorni.length || !risponde();
 
         if (scelto) mostraGiorno(scelto);
         else svuotaGiornata();
@@ -2998,7 +3059,8 @@
         if (giorni.length) mostraSopra(giorni.includes(oggi) ? oggi : giorni[0]);
         else sopra = null;
 
-        mostraStatoPush();
+        // Prima si mette d'accordo il server, poi si racconta com'e.
+        allineaPush().then(mostraStatoPush);
 
         // I due bottoni di prova raggiungono persone vere: li vede
         // solo l'amministratore.
@@ -3011,8 +3073,20 @@
         caricaPresenze();
       }
 
+      /* La sveglia sta su GitHub e quando si spegne non lo dice a
+         nessuno: lo dice il sito, a chi puo riaccenderla. */
+      function vestiSveglia(ore) {
+        $('arSveglia').hidden = !ore;
+        if (!ore) return;
+        $('arSvegliaTesto').textContent = 'La sveglia degli avvisi non bussa da ' +
+          (ore < 48 ? ore + ' ore' : Math.floor(ore / 24) + ' giorni') +
+          ': gli avvisi degli allenamenti potrebbero non partire. Su GitHub premi ' +
+          '«Enable workflow» se c’è, altrimenti «Run workflow».';
+      }
+
       function chiudi() {
         formazione.chiudi();
+        vestiSveglia(null);
         $('arOggi').hidden = true;
         $('convPresenze').hidden = true;
         $('convSolleciti').hidden = true;
@@ -3049,12 +3123,13 @@
         io = r.dati.io;
         oggi = r.dati.oggi;
         giorni = r.dati.giorni;
+        vestiSveglia(r.dati.svegliaFerma);
 
         $('convCapitano').hidden = !io.convoca;
         if (io.convoca && !staScegliendo) { scelti = new Set(giorni); disegnaCalendario(); }
 
         disegnaGiorni();
-        $('arOggi').hidden = !giorni.length;
+        $('arOggi').hidden = !giorni.length || !risponde();
 
         // Se la giornata aperta esiste ancora si rilegge e basta; solo
         // se e sparita si va da un'altra parte.
@@ -4131,14 +4206,15 @@
     })();
 
     /* ================= CAMPIONATO =================
-       La classifica e le statistiche del campionato vero, quello che
-       si gioca su eLudo. Qui non si scrive niente: si legge e si
-       mostra.
+       Le classifiche e le statistiche dei campionati veri, quello su
+       eLudo e quello su FVPA. Qui non si scrive niente: si legge e si
+       mostra. Finche la tab e aperta si rilegge da sola ogni mezzo
+       minuto, come tutto il resto dell'area.
 
-       Tutto il lavoro sta sul server — cinque megabyte da eLudo che
-       diventano otto chilobyte — e questa parte si limita a
-       disegnare quello che arriva. Se il server serve dati vecchi
-       perche eLudo non risponde, lo si dice invece di far finta che
+       Tutto il lavoro sta sul server — megabyte che diventano pochi
+       chilobyte — e questa parte si limita a disegnare quello che
+       arriva. Se il server serve dati vecchi perche la fonte non
+       risponde, lo si dice invece di far finta che
        siano di adesso: una classifica di ieri e utile, una classifica
        di ieri spacciata per quella di oggi no. */
 
@@ -4151,24 +4227,39 @@
       const QUALI  = [['marcatori', 'Marcatori'], ['assistman', 'Assist'],
                       ['voti', 'Voto medio']];
 
-      let dati = null, ordine = 'gol', quale = 'marcatori';
+      /* `dati` e il campionato che si sta guardando, uno dei `tutti`. */
+      let tutti = [], dati = null, fonte = null, mancano = [];
+      let ordine = 'gol', quale = 'marcatori', impronta = '';
 
       async function apri(zitto) {
         if (!zitto) esito($('campEsito'), 'Leggo il campionato…');
 
         const r = await apiCamp('stato');
         if (!r.ok) {
+          // Una rilettura automatica andata male non cancella quel che
+          // si sta guardando: fra mezzo minuto si riprova.
+          if (zitto && dati) return;
           esito($('campEsito'), r.dati.errore || 'Non riesco a leggere il campionato.');
           return;
         }
 
-        dati = r.dati;
+        tutti = r.dati.campionati;
+        mancano = r.dati.mancano || [];
+        dati = tutti.find(c => c.id === fonte) || tutti[0];
         esito($('campEsito'), '');
+
+        /* Se non e cambiato niente si ritocca solo l'ora di lettura:
+           ridisegnare tutto ogni mezzo minuto farebbe saltare la tabella
+           a chi la sta scorrendo col dito. */
+        const nuova = JSON.stringify([tutti, mancano], (k, v) => (k === 'letto' ? undefined : v));
+        if (zitto && nuova === impronta) { vestiOrario(); return; }
+        impronta = nuova;
         disegna();
       }
 
       function chiudi() {
-        dati = null;
+        dati = null; tutti = []; impronta = '';
+        $('campFonti').textContent = '';
         ['campTesta', 'campSchedaCls', 'campSchedaNostri', 'campSchedaLega'].forEach(id => {
           $(id).hidden = true;
         });
@@ -4179,11 +4270,18 @@
       function disegna() {
         if (!dati) return;
         const s = dati.noi.squadra;
+        const dove = dati.noi.serie + (dati.noi.girone ? ' · girone ' + dati.noi.girone : '');
+
+        righello($('campFonti'), tutti.map(c => [c.id, c.fonte + ' · ' + c.noi.serie]), dati.id, k => {
+          fonte = k;
+          dati = tutti.find(c => c.id === k) || dati;
+          disegna();
+        });
 
         $('campTesta').hidden = false;
         $('campPos').textContent = s.posizione ? s.posizione + '°' : '—';
         $('campDove').innerHTML = 'su ' + s.squadre + ' squadre<br>' +
-          esc(dati.noi.serie) + ' · girone ' + esc(dati.noi.girone);
+          esc(dati.fonte) + ' · ' + esc(dove);
 
         $('campCifre').innerHTML =
           cifra(s.punti, 'punti') +
@@ -4192,30 +4290,47 @@
           cifra(s.giocate, 'giocate');
 
         $('campSchedaCls').hidden = false;
-        $('campClsTit').textContent = dati.noi.serie + ' — girone ' + dati.noi.girone;
-        $('campLetto').textContent = quando(dati.letto);
+        $('campClsTit').textContent = dati.fonte + ' — ' + dove;
         classifica();
+
+        /* Non tutte le fonti danno le stesse cose: FVPA non pubblica ne
+           voti ne presenze dei singoli. Quel che manca non si mostra. */
+        const ordini = ORDINI.filter(([k]) => dati.nostri.some(p => p[k] !== null));
+        const quali  = QUALI.filter(([k]) => dati[k].length);
+        const perOrdine = ordini.some(([k]) => k === ordine) ? ordine : 'gol';
+        const perQuale  = quali.some(([k]) => k === quale) ? quale : 'marcatori';
 
         $('campSchedaNostri').hidden = !dati.nostri.length;
         if (dati.nostri.length) {
-          righello($('campOrdina'), ORDINI, ordine, k => { ordine = k; disegna(); });
+          $('campAiutoNostri').textContent = ordini.some(([k]) => k === 'voto')
+            ? 'Gol, assist e voto medio nel campionato, sommati partita per partita.'
+            : 'Gol e assist nel campionato. Compare chi ne ha fatto almeno uno: ' +
+              dati.fonte + ' non pubblica voti e presenze.';
+          righello($('campOrdina'), ordini, perOrdine, k => { ordine = k; disegna(); });
           elenco($('campNostri'), [...dati.nostri].sort(
-            (a, b) => ((b[ordine] || 0) - (a[ordine] || 0)) || b.gol - a.gol), false);
+            (a, b) => ((b[perOrdine] || 0) - (a[perOrdine] || 0)) || b.gol - a.gol), false);
         }
 
         $('campSchedaLega').hidden = !dati.marcatori.length;
         if (dati.marcatori.length) {
-          righello($('campQuale'), QUALI, quale, k => { quale = k; disegna(); });
-          elenco($('campLega'), dati[quale], true);
+          righello($('campQuale'), quali, perQuale, k => { quale = k; disegna(); });
+          elenco($('campLega'), dati[perQuale], true);
         }
 
-        /* Da dove arrivano questi numeri va detto, e va detto se sono
-           vecchi: il giorno che eLudo non risponde, chi guarda deve
-           capire perche la classifica non si muove. */
+        vestiOrario();
+      }
+
+      /* Da dove arrivano questi numeri va detto, e va detto se sono
+         vecchi: il giorno che la fonte non risponde, chi guarda deve
+         capire perche la classifica non si muove. */
+      function vestiOrario() {
+        $('campLetto').textContent = quando(dati.letto);
         $('campNota').hidden = false;
-        $('campNota').textContent = dati.fresco === false
-          ? 'eLudo non risponde: questi sono gli ultimi dati buoni, letti ' + quando(dati.letto) + '.'
-          : 'Letto da eLudo ' + quando(dati.letto) + '. Nessun numero è scritto a mano: se lì manca un risultato, manca anche qui.';
+        $('campNota').textContent = (dati.fresco === false
+          ? dati.fonte + ' non risponde: questi sono gli ultimi dati buoni, letti ' + quando(dati.letto) + '.'
+          : 'Letto da ' + dati.fonte + ' ' + quando(dati.letto) + ', e si aggiorna da solo. ' +
+            'Nessun numero è scritto a mano: se lì manca un risultato, manca anche qui.') +
+          (mancano.length ? ' In questo momento non riesco a leggere ' + mancano.join(' e ') + '.' : '');
       }
 
       const cifra = (v, e) =>
@@ -4306,8 +4421,8 @@
             nome.textContent = (p.posto ? p.posto + '. ' : '') + (g ? g.nick : p.nome);
             const sotto = document.createElement('span');
             sotto.className = 'camp-sotto';
-            sotto.textContent = conSquadra
-              ? p.squadra
+            sotto.textContent = conSquadra ? p.squadra
+              : p.partite === null ? ''
               : p.partite + (p.partite === 1 ? ' partita' : ' partite');
             nome.appendChild(sotto);
 
@@ -4315,7 +4430,8 @@
             dati2.className = 'camp-dati';
             [[p.gol, 'gol', p.gol ? 'oro' : ''],
              [p.assist, 'ass', ''],
-             [p.voto, 'voto', p.voto >= 7.5 ? 'verde' : '']].forEach(([v, e, cl]) => {
+             ...(dati.voti.length ? [[p.voto, 'voto', p.voto >= 7.5 ? 'verde' : '']] : [])
+            ].forEach(([v, e, cl]) => {
               const d = document.createElement('div');
               d.className = 'camp-dato' + (cl ? ' ' + cl : '');
               const b = document.createElement('b');
@@ -4337,6 +4453,32 @@
 
     /* ---- avvio pigro ---- */
 
+    /* Chi sono, chiesto con pazienza.
+
+       Prima bastava un inciampo — il telefono che esce dalla tasca e
+       non ha ancora rete, il server che si sta svegliando — e compariva
+       il modulo di accesso, a uno che la sessione ce l'aveva buona. Lui
+       ridigitava tutto, e da fuori sembrava che il sito non ricordasse
+       nessuno. Una risposta mancata non vuol dire "non sei entrato":
+       vuol dire che non si sa, e si richiede. */
+    async function chiSono() {
+      let r;
+      for (const attesa of [0, 700, 1800, 4000]) {
+        if (attesa) await new Promise(fatto => setTimeout(fatto, attesa));
+        r = await api('sessione');
+        if (r.ok || (r.stato >= 400 && r.stato < 500)) break;
+      }
+      return r;
+    }
+
+    const riapri = () => document.dispatchEvent(new CustomEvent('area:aperta'));
+    let senzaRete = false;
+
+    $('arAvvisoRiprova').addEventListener('click', () => { schermata('arCarico'); riapri(); });
+    window.addEventListener('online', () => {
+      if (senzaRete && !avviata) { schermata('arCarico'); riapri(); }
+    });
+
     document.addEventListener('area:aperta', async () => {
       /* Gia dentro: non si rifa l'accesso, si rilegge quel che si sta
          guardando. Tornare sulla tab e a tutti gli effetti riaprire
@@ -4344,9 +4486,21 @@
       if (avviata) { rinfresca(); return; }
       avviata = true;
       if (modoAdmin()) vestiDaAdmin();
-      const r = await api('sessione');
+      const r = await chiSono();
+      senzaRete = false;
 
       if (r.ok && r.dati.utente) return entra(r.dati.utente);
+
+      // Non si e capito chi e: lo si dice, e si lascia la porta aperta
+      // per riprovare, invece di chiedergli credenziali che ha gia dato.
+      if (!r.ok && !(r.stato >= 400 && r.stato < 500)) {
+        avviata = false;
+        senzaRete = true;
+        avviso('📡', 'Non riesco a collegarmi',
+          'Il sito non risponde o manca la rete. Se eri già entrato non devi rifare l’accesso: riprova fra un attimo.');
+        $('arAvvisoRiprova').hidden = false;
+        return;
+      }
 
       /* Chi si e registrato ha gia una sessione, anche se non e ancora
          approvato: invece del modulo di accesso gli si dice a che

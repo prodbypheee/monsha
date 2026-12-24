@@ -28,7 +28,7 @@
    ============================================================= */
 
 import { json, errore, esigiMembro } from '../lib/comune.mjs';
-import batti from '../lib/orologio.mjs';
+import batti, { prossimoGiro, segnaSveglia } from '../lib/orologio.mjs';
 
 /* Il segreto sta in una variabile d'ambiente e non nel codice: questo
    repository e pubblico, e un segreto scritto in un file smette di
@@ -67,6 +67,8 @@ export default async (req) => {
     if (g.errore) return g.errore;
   }
 
+  if (dallaSveglia) await segnaSveglia();
+
   try {
     await batti();
   } catch (e) {
@@ -77,8 +79,11 @@ export default async (req) => {
   /* A chi passa non si racconta niente: ha aperto l'area riservata,
      non ha chiesto un rapporto. Alla sveglia si dice che e andata,
      cosi nei log di GitHub si vede la differenza fra "chiamato" e
-     "chiamato e finito bene". */
-  return json({ ok: true, da: dallaSveglia ? 'sveglia' : 'passaggio' });
+     "chiamato e finito bene" — e fra quanti secondi c'e il prossimo
+     appuntamento: GitHub parte quando gli pare, ma una volta partito sa
+     aspettare, e cosi l'avviso delle 14:00 arriva alle 14:00. */
+  if (!dallaSveglia) return json({ ok: true, da: 'passaggio' });
+  return json({ ok: true, da: 'sveglia', fra: await prossimoGiro().catch(() => null) });
 };
 
 export const config = { path: '/api/orologio/:azione' };

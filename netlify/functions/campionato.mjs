@@ -1,34 +1,35 @@
 /* =============================================================
    MONACI SHAOLIN — il campionato, lato server
    -------------------------------------------------------------
-   Una sola azione: dammi come sta andando il campionato.
+   Una sola azione: dammi come stanno andando i campionati, quello su
+   eLudo e quello su FVPA.
 
    Sta dietro alla sessione come tutto il resto dell'area riservata.
-   I dati sono pubblici su eLudo — chiunque puo aprirli — ma la
+   I dati sono pubblici alla fonte — chiunque puo aprirli — ma la
    fatica di leggerli e tenerli a posto la facciamo per i membri, e
-   una porta aperta su una funzione che tira giu cinque megabyte da
-   un server altrui e un invito a farla girare a vuoto.
+   una porta aperta su una funzione che tira giu megabyte da un
+   server altrui e un invito a farla girare a vuoto.
    ============================================================= */
 
 import { json, errore, esigiMembro, esigiAdmin } from '../lib/comune.mjs';
-import { leggiCampionato } from '../lib/campionato.mjs';
+import { leggiClassifiche } from '../lib/classifiche.mjs';
 
 async function stato(req, segreto) {
   const g = await esigiMembro(req, segreto);
   if (g.errore) return g.errore;
 
-  const dati = await leggiCampionato();
+  const dati = await leggiClassifiche();
   if (dati.errore) return errore(dati.errore, 503);
   return json(dati);
 }
 
-/* Rilettura forzata, solo per l'amministratore: serve quando eLudo
-   carica un risultato e non si vuole aspettare la mezz'ora. */
+/* Rilettura forzata, solo per l'amministratore: salta le attese
+   e rifa tutto da capo. */
 async function aggiorna(req, segreto) {
   const g = await esigiAdmin(req, segreto);
   if (g.errore) return g.errore;
 
-  const dati = await leggiCampionato({ forza: true });
+  const dati = await leggiClassifiche({ forza: true });
   if (dati.errore) return errore(dati.errore, 503);
   return json(dati);
 }

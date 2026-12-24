@@ -1,10 +1,29 @@
-# Il campionato
+# I campionati
 
-Una tab dentro l'area riservata: classifica e statistiche del campionato
-vero, quello che si gioca su **eLudo**. Qui non si scrive niente — si
-legge e si mostra.
+Una tab dentro l'area riservata: classifiche e statistiche dei campionati
+veri, quello su **eLudo** e quello su **FVPA**, uno per bottone. Qui non
+si scrive niente — si legge e si mostra. Finché la tab è aperta si
+aggiorna da sola: un risultato registrato alla fonte compare entro un
+minuto e mezzo, senza ricaricare.
 
-## Da dove arrivano i numeri
+## FVPA
+
+Il sito è un'applicazione, ma prende i numeri da un'API pubblica
+(`https://www.fvpa.net/api/v1/`) che risponde senza accesso:
+
+| chiamata | cosa dà |
+| --- | --- |
+| `competitions/` | le leghe, con stato e fasi |
+| `stages/<fase>/standings/` | la classifica |
+| `stages/<fase>/scorers/` e `assists/` | gol e assist dei singoli |
+
+A mano c'è solo l'identificativo del club: la lega si trova da sé,
+guardando in quale classifica in corso ci siamo. Voti e presenze dei
+singoli FVPA non li pubblica, e la pagina non mostra quelle colonne.
+L'elenco dei tesserati **non** si chiama: contiene i profili delle
+persone e non serve.
+
+## eLudo: da dove arrivano i numeri
 
 Il sito di eLudo è un'applicazione Flutter: nell'HTML non c'è un solo
 dato, tutto viene disegnato su tela, e raschiare la pagina non porterebbe
@@ -28,10 +47,11 @@ che non cambia mai: il **265**.
 Nel codice è scritto solo il 265, ed è l'unico numero scritto a mano.
 Tutto il resto si trova da sé:
 
-- a quale campionato partecipiamo → si chiede a eLudo, si prende quello
-  non ancora finito (se sono tutti finiti si tiene l'ultimo, così fra una
-  stagione e l'altra la pagina racconta com'è andata invece di restare
-  vuota);
+- a quale campionato partecipiamo → si chiede a eLudo e si provano in
+  fila, prima quelli in corso, finché se ne trova uno con dentro un
+  girone all'italiana. Fermarsi al primo in corso non basta: a dicembre
+  2026 era la Coppa Italia, e la pagina è rimasta alla stagione prima.
+  Se sono tutti finiti si tiene l'ultimo;
 - in quale serie e in quale girone → si cerca dentro l'evento la squadra
   il cui `originalTeam` è 265;
 - come si chiamano gli avversari, quante giornate, chi ha segnato → tutto
@@ -55,15 +75,21 @@ scaricare a chi apre la tab dal telefono. La funzione la legge sul
 server, tiene solo quello che serve e mette da parte il risultato:
 **8 KB**.
 
-La copia vale mezz'ora. Un campionato non si muove più in fretta di così,
-e venti persone che aprono la tab non devono diventare venti scaricamenti
-da cinque megabyte.
+La copia ha due velocità, uguali per tutti quelli che guardano: **la
+classifica si rilegge ogni minuto** (due chilobyte), l'evento intero solo
+quando la classifica si è mossa — cioè è finita una partita — e comunque
+ogni quarto d'ora. Venti telefoni aperti non diventano venti scaricamenti.
 
-Se eLudo non risponde si servono **gli ultimi dati buoni** con la data in
+Le due fonti non si aspettano: se una è giù l'altra si vede. Se una non risponde si servono **gli ultimi dati buoni** con la data in
 cui sono stati letti, e la pagina lo dice: una classifica di ieri è
 utile, una classifica di ieri spacciata per quella di oggi no.
 
-## Due trappole trovate guardando i dati veri
+## Tre trappole trovate guardando i dati veri
+
+**A volte l'identificativo del giocatore manca.** In due partite della
+Serie C le righe arrivano senza, e contandole tutte sotto la stessa
+chiave vuota un giocatore solo si prendeva i gol di tutti: ne uscivano
+capocannonieri da 47 gol. Lì si usa il nome dentro la squadra.
 
 **I nomi hanno gli spazi in fondo.** Su eLudo lo stesso giocatore compare
 a volte come `"rageevii "` e a volte come `"rageevii"`. Contando per nome,
@@ -97,10 +123,12 @@ lasciar credere che sia colpa nostra.
 
 | file | cosa fa |
 | --- | --- |
-| `netlify/lib/campionato.mjs` | chiamate a eLudo, distillazione, copia da parte |
+| `netlify/lib/campionato.mjs` | chiamate a eLudo, distillazione |
+| `netlify/lib/fvpa.mjs` | chiamate a FVPA, stessa forma |
+| `netlify/lib/classifiche.mjs` | le due insieme, la copia da parte, ogni quanto rileggere |
 | `netlify/functions/campionato.mjs` | `/api/campionato/stato` e `/aggiorna` |
 | `monsha/app.js` (modulo `campionato`) | la tab |
 
-`POST /api/campionato/aggiorna` rilegge subito saltando la mezz'ora: è
+`POST /api/campionato/aggiorna` rilegge subito tutto da capo: è
 solo per l'amministratore, e serve quando eLudo carica un risultato e non
 si vuole aspettare.

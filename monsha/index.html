@@ -66,7 +66,7 @@
       <span>⛩ Est. 2018 — Il tempio del calcio virtuale</span><span class="sep">✦</span>
       <span>FVPA Serie A · attivo</span><span class="sep">✦</span>
       <span>Eludo Serie C · attivo</span><span class="sep">✦</span>
-      <span>20 trofei in bacheca</span><span class="sep">✦</span>
+      <span>21 trofei in bacheca</span><span class="sep">✦</span>
       <span>Il Cigno — scarpa d'oro FVPA Serie A</span><span class="sep">✦</span>
       <span>Trio Armageddon operativo</span><span class="sep">✦</span>
       <span>Provini aperti — candidature 24/7</span><span class="sep">✦</span>
@@ -76,7 +76,7 @@
       <span>⛩ Est. 2018 — Il tempio del calcio virtuale</span><span class="sep">✦</span>
       <span>FVPA Serie A · attivo</span><span class="sep">✦</span>
       <span>Eludo Serie C · attivo</span><span class="sep">✦</span>
-      <span>20 trofei in bacheca</span><span class="sep">✦</span>
+      <span>21 trofei in bacheca</span><span class="sep">✦</span>
       <span>Il Cigno — scarpa d'oro FVPA Serie A</span><span class="sep">✦</span>
       <span>Trio Armageddon operativo</span><span class="sep">✦</span>
       <span>Provini aperti — candidature 24/7</span><span class="sep">✦</span>
@@ -133,7 +133,7 @@
         <div class="codice-vp">
           <div class="codice-tr" id="codiceTrack">
             <div class="codice-voce"><b>Disciplina</b><p>Allenamenti fissi, moduli provati, nessuna partita giocata a caso.</p></div>
-            <div class="codice-voce"><b>Trofei</b><p>20 titoli, 6 esyNEXTCUP, una tripla corona. La bacheca parla da sola.</p></div>
+            <div class="codice-voce"><b>Trofei</b><p>21 titoli, 6 esyNEXTCUP, una tripla corona. La bacheca parla da sola.</p></div>
             <div class="codice-voce"><b>Leghe</b><p>FVPA Serie A ed Eludo Serie C. Ai piani alti, ogni settimana.</p></div>
             <div class="codice-voce"><b>Famiglia</b><p>Un joystick, un paio di cuffie e legami che durano da sette anni.</p></div>
           </div>
@@ -145,9 +145,9 @@
 
   <div class="banda">
     <div class="banda-in">
-      <div><div class="cifra">20</div><div class="voce">Trofei in bacheca</div></div>
+      <div><div class="cifra">21</div><div class="voce">Trofei in bacheca</div></div>
       <div><div class="cifra">6×</div><div class="voce">esyNEXTCUP</div></div>
-      <div><div class="cifra">20</div><div class="voce">Monaci in rosa</div></div>
+      <div><div class="cifra">21</div><div class="voce">Monaci in rosa</div></div>
       <div><div class="cifra">2018</div><div class="voce">Anno di fondazione</div></div>
     </div>
   </div>
@@ -237,7 +237,7 @@
     <div class="sez-testa" data-reveal>
       <div class="eyebrow">La squadra</div>
       <h2 class="titolone">La rosa</h2>
-      <p class="sottotesto">Diciannove monaci. Ogni scheda dice in tre righe chi è, cosa fa in campo e perché non lo cambieremmo.</p>
+      <p class="sottotesto">Ventuno monaci. Ogni scheda dice in tre righe chi è, cosa fa in campo e perché non lo cambieremmo.</p>
     </div>
     <div class="filtri" id="filtri" data-reveal></div>
   </section>
@@ -259,7 +259,7 @@
 
   <div class="banda">
     <div class="banda-in">
-      <div><div class="cifra">20</div><div class="voce">Trofei</div></div>
+      <div><div class="cifra">21</div><div class="voce">Trofei</div></div>
       <div><div class="cifra">6×</div><div class="voce">esyNEXTCUP</div></div>
       <div><div class="cifra">3</div><div class="voce">Campionati</div></div>
       <div><div class="cifra">∞</div><div class="voce">Gloria</div></div>
@@ -296,6 +296,7 @@
       <h2 class="titolone" style="font-size:clamp(26px,3.4vw,44px);">Tutte le conquiste</h2>
     </div>
     <div class="trofei" style="margin-top:32px;" data-reveal>
+      <div class="trofeo"><div class="s">Coppa</div><div class="n">Rush 21</div><div class="t">Rush 21 CUP — vincitori</div></div>
       <div class="trofeo"><div class="s">Oro</div><div class="n">Serie E</div><div class="t">Poseidon Serie E — campioni</div></div>
       <div class="trofeo"><div class="s">Coppa</div><div class="n">IFL</div><div class="t">IFL Cup — vincitori</div></div>
       <div class="trofeo"><div class="s">Speciale</div><div class="n">Memorial</div><div class="t">28 dicembre 2023 — edizione speciale</div></div>
@@ -533,6 +534,7 @@
         <h3 class="wiz-tit" id="arAvvisoTit">Richiesta inviata</h3>
         <p class="wiz-sub" id="arAvvisoTesto"></p>
         <div class="ar-azioni">
+          <button type="button" class="btn" id="arAvvisoRiprova" hidden>Riprova</button>
           <button type="button" class="btn" id="arAvvisoIndietro">Torna all'accesso</button>
         </div>
       </div>
@@ -540,6 +542,17 @@
 
     <!-- ---------- MEMBRO CONNESSO ---------- -->
     <div id="arDentro" hidden>
+
+      <!-- Solo per l'amministratore, e solo se la sveglia delle
+           notifiche si e fermata davvero. -->
+      <div class="ar-scheda" id="arSveglia" hidden style="margin-bottom:22px;">
+        <div class="ar-corpo">
+          <div class="eyebrow">Notifiche ferme</div>
+          <p class="ar-aiuto" style="margin:14px 0 18px;" id="arSvegliaTesto"></p>
+          <a class="btn" target="_blank" rel="noopener"
+             href="https://github.com/prodbypheee/monsha/actions/workflows/orologio.yml">Riaccendi su GitHub</a>
+        </div>
+      </div>
 
       <!-- PRIMA COSA CHE SI VEDE, quando oggi c'e allenamento: i due
            bottoni, subito, senza scorrere. Chi apre il sito da una
@@ -866,10 +879,14 @@
       </aside>
 
       <!-- ===================== CAMPIONATO =====================
-           Non e roba nostra: la scrive eLudo, dove il campionato si
-           gioca davvero. Qui si legge e basta, e la pagina lo dice
+           Non e roba nostra: la scrivono eLudo e FVPA, dove i
+           campionati si giocano davvero. Qui si legge e basta, e la pagina lo dice
            apertamente — nessun numero e battuto a mano. -->
       <section id="pan-campionato" hidden>
+
+        <!-- eLudo o FVPA: i bottoni li mette app.js, uno per ogni
+             campionato che il server e riuscito a leggere. -->
+        <div class="conv-giorni" id="campFonti" style="margin-bottom:18px;"></div>
 
         <div class="camp-testa" id="campTesta" hidden>
           <div class="camp-posto"><b id="campPos">—</b><span id="campDove"></span></div>
@@ -899,7 +916,7 @@
                 <h3 class="wiz-tit" style="margin-top:14px;">I nostri</h3>
               </div>
             </div>
-            <p class="ar-aiuto" style="margin-top:16px;">Gol, assist e voto medio nel campionato, sommati partita per partita.</p>
+            <p class="ar-aiuto" id="campAiutoNostri" style="margin-top:16px;"></p>
             <div class="conv-giorni" id="campOrdina"></div>
             <div class="camp-elenco" id="campNostri"></div>
           </div>

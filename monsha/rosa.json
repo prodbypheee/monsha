@@ -1,6 +1,8 @@
 {
   "_nota": "Dati della rosa usati dalle schede giocatore. Epiteto e tre punti brevi sostituiscono il paragrafo lungo: il testo integrale resta in descrizione_estesa, cosi non si perde nulla.",
   "_nota_altriId": "altriId elenca i nomi con cui la stessa persona compare altrove: l'ID vecchio dopo un cambio, o il nome che ha su eLudo. Serve solo per accostare la scheda: quello che si legge sul sito e sempre nick. Senza, cambiare nick farebbe sparire la faccia dalle statistiche del campionato, dove eLudo continua a chiamarlo come prima.",
+  "_nota_convocazioni": "Chi sta nel reparto icons e una leggenda del club: resta sul sito ma non si convoca, non riceve gli avvisi degli allenamenti e non compare fra presenti e assenti. fuori_rosa fa lo stesso con chi non ha piu una scheda ma ha ancora un account. La regola la applica il server, in netlify/lib/rosa.mjs.",
+  "fuori_rosa": ["aletony10"],
   "giocatori": [
     {
       "nick": "tommy-bond-0045", "img": "tho.jpeg", "ruolo": "Portiere", "reparto": "portieri",
@@ -15,22 +17,10 @@
       "descrizione_estesa": "Portiere con grosse crisi di identità, impersonifica le anime di grandi portieri del passato, soprattutto quelli Laziali! Con i suoi miracoli impossibili, i lanci lunghi e le improvvisate in mezzo al campo, fa impazzire i tifosi...e il Cap"
     },
     {
-      "nick": "danilo90-ita", "img": "Danilo.jpeg", "ruolo": "Difensore centrale", "reparto": "difensori",
-      "epiteto": "Il Generale 🎖️",
-      "punti": ["Roccioso e di esperienza", "Scambia ancora Ball Roll per BonRoll", "Ignoranza brutale: spazzala Dani'"],
-      "descrizione_estesa": "IL GENERALE 🎖️ DC roccioso e di esperienza, quando non è in zona di guerra a combattere scorpioni. Nel 2025 scambia ancora la skill Ball Roll per il BonRoll. Ignoranza brutale. SPAZZALA DANI'"
-    },
-    {
       "nick": "fra_occhio_08", "img": "Fraocchio.jpeg", "ruolo": "Difensore", "reparto": "difensori",
       "epiteto": "Il Clone 👥",
       "punti": ["Difensore aggressivo, nemesi del Capitano", "Sale in attacco e puntualmente incide", "Bomber per caso 🥅"],
       "descrizione_estesa": "IL CLONE 👥 Difensore aggressivo. La Nemesi del Capitano. Non servono parole per descriverlo. Sale in attacco, e puntualmente segna o fa segnare. BOMBER PER CASO! 🥅"
-    },
-    {
-      "nick": "Darckr0ck_h3", "img": "dark.jpeg", "ruolo": "Terzino sinistro", "reparto": "difensori",
-      "epiteto": "En Mission ♨️",
-      "punti": ["Un uomo, una skill interrotta", "Un baffo ormai iconico 🇵🇪", "Incubo degli attaccanti, se non è all'Olimpico"],
-      "descrizione_estesa": "Sul lato Sinistro della Difesa 🇵🇪 Un uomo una skill interrotta. Un baffo ormai divenuto ICONICO! Incubo per gli attaccanti (quando non è all'Olimpico) EN MISSION ♨️"
     },
     {
       "nick": "FG_bandicoot06", "img": "bandicoot.jpeg", "ruolo": "Jolly difensivo", "reparto": "difensori",
@@ -39,16 +29,16 @@
       "descrizione_estesa": "L'incognita 🥸 Il Jolly che può farti vincere le partite e i campionati o farti dannare l'esistenza.. Non si sa mai se gioca. Incubo totale. C'è chi ancora non ha mai visto il suo vero volto. LET HIM COOK 🍝🥘"
     },
     {
-      "nick": "aletony10", "img": "tony.jpeg", "ruolo": "Difensore centrale", "reparto": "difensori",
-      "epiteto": "Veterano in Eludo",
-      "punti": ["DC ingombrante, montagna insormontabile", "Corso in soccorso ogni volta che serviva", "Il quasi sempre presente"],
-      "descrizione_estesa": "DC ingombrante. Corso in nostro soccorso sempre, ha fatto il vero mostro, una montagna insormontabile. Il quasi sempre presente. VETERANO IN ELUDO"
-    },
-    {
       "nick": "mimjcc", "img": "mim.jpeg", "ruolo": "Difensore", "reparto": "difensori",
       "epiteto": "L'ombra del Cigno 🦢",
       "punti": ["Dove va il Cigno va lui: inseparabili", "Marcatura appiccicosa, non ti stacca di dosso", "Braccio in fiamme: inconfondibile"],
       "descrizione_estesa": "L'OMBRA DEL CIGNO 🦢🔥 Arriva dietro e non se ne va più. Se vedi il Cigno da una parte, lui è dall'altra: dentro e fuori dal campo sono inseparabili, uno apre e l'altro chiude. Marcatura appiccicosa, testa dura e quel braccio in fiamme che gli attaccanti imparano a riconoscere prima ancora del numero sulla schiena. Il 67 non te lo togli di dosso. INSEPARABILI ⛓️"
+    },
+    {
+      "nick": "SolenGooo", "img": "solen.jpeg", "ruolo": "Difensore", "reparto": "difensori",
+      "epiteto": "Nonno Ippei 🎣",
+      "punti": ["Immensa saggezza", "Spazzata leggendaria", "Esperienza ultracentenaria"],
+      "descrizione_estesa": "Nonno Ippei: immensa saggezza, spazzata leggendaria, esperienza ultracentenaria."
     },
     {
       "nick": "Scugnizzo_77", "img": "manu.jpeg", "ruolo": "Centrocampista", "reparto": "centrocampisti",
@@ -93,12 +83,6 @@
       "descrizione_estesa": "IL CAPITANO 🐺 Ragazzi è l'anima della squadra. In campo: assistman e gol a valanga nonostante sia una seconda punta. Sempre disponibile ad ascoltare tutti. Onorate il cap così come si venera il Dio del Football! ... e andremo lontani \"INSIEME\" ❤️🧡💛🖤 UN CAPITANO! C'È SOLO UN CAPITANO 🗣️🔊"
     },
     {
-      "nick": "zuppo23_fillo03", "img": "zuppo.jpeg", "ruolo": "Attaccante", "reparto": "attaccanti",
-      "epiteto": "Il Demone di Baricella 👺",
-      "punti": ["Bomber storico di razza", "Protocollo scivolata-cartellino rosso", "Onore al Vichingo Rumeno ⚔️"],
-      "descrizione_estesa": "MARIAN ZAHARIA 🔪💥 Il nostro Bomber storico di razza! Con il suo protocollo scivolata-cartellino rosso non è mai arrivato al lvl 100. Onore al Vichingo Rumeno ⚔️ IL DEMONE DI BARICELLA 👺🇷🇴🦶🏻"
-    },
-    {
       "nick": "Il_Cigno-_-", "altriId": ["FRANCESC000SSS"], "img": "cigno.jpeg", "ruolo": "Attaccante", "reparto": "attaccanti",
       "epiteto": "Il Cigno 🦢",
       "punti": ["Arrivato a metà 2025, subito devastante", "Foga, fame, driven e intelligenza tattica", "Scarpa d'oro FVPA Serie A 🔥"],
@@ -127,6 +111,24 @@
       "epiteto": "Ajeje Brazorf 🧱",
       "punti": ["Il mago dei German Cross 🪄", "Posizionamento innato e visione astuta", "Sempre presente, se non c'è la Maggica in TV"],
       "descrizione_estesa": "AJEJE BRAZORF 🧱↪️🇩🇪 Il mago dei German Cross 🪄 Uno dei TS migliori della storia del Club. Terzino dall'innato posizionamento difensivo e dall'astuta visione di gioco. Sempre presente, a patto che non ci sia LA MAGGGICA in TV! 🐺💛❤️ IL MAGISTER 🧑🏻‍🏫✨"
+    },
+    {
+      "nick": "Darckr0ck_h3", "img": "dark.jpeg", "ruolo": "Terzino sinistro", "reparto": "icons",
+      "epiteto": "En Mission ♨️",
+      "punti": ["Un uomo, una skill interrotta", "Un baffo ormai iconico 🇵🇪", "Incubo degli attaccanti, se non è all'Olimpico"],
+      "descrizione_estesa": "Sul lato Sinistro della Difesa 🇵🇪 Un uomo una skill interrotta. Un baffo ormai divenuto ICONICO! Incubo per gli attaccanti (quando non è all'Olimpico) EN MISSION ♨️"
+    },
+    {
+      "nick": "danilo90-ita", "img": "Danilo.jpeg", "ruolo": "Difensore centrale", "reparto": "icons",
+      "epiteto": "Il Generale 🎖️",
+      "punti": ["Roccioso e di esperienza", "Scambia ancora Ball Roll per BonRoll", "Ignoranza brutale: spazzala Dani'"],
+      "descrizione_estesa": "IL GENERALE 🎖️ DC roccioso e di esperienza, quando non è in zona di guerra a combattere scorpioni. Nel 2025 scambia ancora la skill Ball Roll per il BonRoll. Ignoranza brutale. SPAZZALA DANI'"
+    },
+    {
+      "nick": "zuppo23_fillo03", "img": "zuppo.jpeg", "ruolo": "Attaccante", "reparto": "icons",
+      "epiteto": "Il Demone di Baricella 👺",
+      "punti": ["Bomber storico di razza", "Protocollo scivolata-cartellino rosso", "Onore al Vichingo Rumeno ⚔️"],
+      "descrizione_estesa": "MARIAN ZAHARIA 🔪💥 Il nostro Bomber storico di razza! Con il suo protocollo scivolata-cartellino rosso non è mai arrivato al lvl 100. Onore al Vichingo Rumeno ⚔️ IL DEMONE DI BARICELLA 👺🇷🇴🦶🏻"
     }
   ]
 }
