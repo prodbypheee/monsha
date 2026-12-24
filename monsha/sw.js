@@ -173,7 +173,15 @@ self.addEventListener('push', evento => {
     actions: []
   };
 
-  evento.waitUntil(self.registration.showNotification(titolo, opzioni));
+  evento.waitUntil((async () => {
+    await self.registration.showNotification(titolo, opzioni);
+    /* La prova sul proprio telefono: la pagina aperta deve sapere che
+       e arrivata fin qui, anche se poi il telefono non la fa sentire. */
+    if (d.prova) {
+      const pagine = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      pagine.forEach(p => p.postMessage({ tipo: 'prova-arrivata' }));
+    }
+  })());
 });
 
 /* ---------- risposta dai bottoni ------------------------------ */

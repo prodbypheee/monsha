@@ -1174,6 +1174,15 @@ await provaLenta('due candidature sono due notifiche, non una sola', async () =>
   assert.equal(allenamento.opzioni.tag, 'convocazione-2026-09-03', 'le convocazioni restano come prima');
 });
 
+await provaLenta('la prova sul proprio telefono avvisa la pagina, le altre no', async () => {
+  const sentiti = [];
+  const sw = accendiSW('monsha/sw.js', undefined, [{ postMessage: m => sentiti.push(m.tipo) }]);
+  await sw.arrivaNotifica(CARICO);
+  assert.deepEqual(sentiti, []);
+  await sw.arrivaNotifica({ titolo: 'Funziona', testo: 'x', tag: 'prova-mia', prova: true });
+  assert.deepEqual(sentiti, ['prova-arrivata']);
+});
+
 await provaLenta('premendo PRESENTE parte presente', async () => {
   /* La segnalazione era esattamente questa: "su Android premo
      presente e mi segna assente". Qui si vede cosa parte davvero. */

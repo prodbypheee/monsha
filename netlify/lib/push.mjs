@@ -109,28 +109,35 @@ export async function disiscrivi(chiaveUtente, endpoint) {
    cancellate qui: se non lo si fa, l'archivio si riempie di indirizzi
    che falliscono per sempre e ogni invio diventa piu lento. */
 
-export async function manda(chiaveUtente, carico, ttl = 3 * 3600) {
-  if (!configura()) return 0;
+export async function manda(chiaveUtente, carico, ttl) {
+  return (await mandaEdiTutto(chiaveUtente, carico, ttl)).filter(e => e.ok).length;
+}
+
+/* Lo stesso invio, dispositivo per dispositivo e con la risposta del
+   servizio: "zero partite" non dice se il telefono manca o se Apple e
+   Google lo hanno rifiutato, e sono due guasti diversi. */
+export async function mandaEdiTutto(chiaveUtente, carico, ttl = 3 * 3600) {
+  if (!configura()) return [];
 
   const sottoscrizioni = await sottoscrizioniDi(chiaveUtente);
-  if (!sottoscrizioni.length) return 0;
+  if (!sottoscrizioni.length) return [];
 
   const corpo = JSON.stringify(carico);
   const morte = [];
-  let riuscite = 0;
 
-  await Promise.all(sottoscrizioni.map(async s => {
+  const esiti = await Promise.all(sottoscrizioni.map(async s => {
     try {
       await webpush.sendNotification(s, corpo, { TTL: ttl, urgency: 'high' });
-      riuscite++;
+      return { endpoint: s.endpoint, ok: true, codice: 201 };
     } catch (e) {
       if (e && (e.statusCode === 404 || e.statusCode === 410)) morte.push(s.endpoint);
       else console.error('push: invio fallito', e && e.statusCode, e && e.message);
+      return { endpoint: s.endpoint, ok: false, codice: (e && e.statusCode) || 0 };
     }
   }));
 
   if (morte.length)
     await salva(chiaveUtente, sottoscrizioni.filter(s => !morte.includes(s.endpoint)));
 
-  return riuscite;
+  return esiti;
 }
