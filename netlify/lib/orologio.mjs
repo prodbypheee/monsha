@@ -274,6 +274,34 @@ export async function ultimoGiro() {
   return convoc().get('orologio/ultimo', { type: 'json' }).catch(() => null);
 }
 
+/* ---------- la sveglia bussa ancora? --------------------------
+   Il segno qui sopra lo lascia chiunque passi, anche un membro che apre
+   l'app: dice che l'orologio gira, non che la sveglia di GitHub e
+   accesa. Questo lo lascia solo lei.
+
+   Serve perche quando si spegne non se ne accorge nessuno: a novembre
+   2026 e rimasta spenta sei settimane. Fra un giro e l'altro passano al
+   massimo una decina d'ore, quindi dopo un giorno intero di silenzio
+   non e un ritardo: e ferma, e l'amministratore lo legge appena entra. */
+const SVEGLIA = 'orologio/sveglia';
+const SILENZIO_MS = 26 * 3600 * 1000;
+
+export async function segnaSveglia() {
+  await convoc().setJSON(SVEGLIA, { quando: new Date().toISOString() }).catch(() => {});
+}
+
+/* Ore di silenzio se sono troppe, altrimenti null. Se non ha mai
+   bussato non si dice niente: succede solo appena pubblicato. */
+export function oreDiSilenzio(quando, adesso = Date.now()) {
+  const eta = adesso - Date.parse(quando || '');
+  return eta > SILENZIO_MS ? Math.floor(eta / 3600000) : null;
+}
+
+export async function svegliaFerma() {
+  const v = await convoc().get(SVEGLIA, { type: 'json' }).catch(() => null);
+  return oreDiSilenzio(v && v.quando);
+}
+
 /* Fra quanto conviene ripassare, detto alla sveglia. */
 export async function prossimoGiro() {
   return secondiAlProssimo(await leggiGiorni(), oggiRoma(), oraRoma(), minutoRoma());

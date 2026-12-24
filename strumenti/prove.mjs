@@ -25,6 +25,7 @@ import { ordinaEventi, trovaNoi, raccogliStatistiche, piatto, nomeSerie }
 import { fasiPossibili, distillaFvpa, CLUB_FVPA } from '../netlify/lib/fvpa.mjs';
 import { cheFare, RITOCCO_MS, INTERO_MS } from '../netlify/lib/classifiche.mjs';
 import { idNonConvocati, siConvoca } from '../netlify/lib/rosa.mjs';
+import { oreDiSilenzio } from '../netlify/lib/orologio.mjs';
 import { indicizzaRosa } from '../netlify/lib/mail-riepilogo.mjs';
 import { accendiSW } from './sw-finto.mjs';
 import { validaProvinante, repartoDi as repartoProvino, MAX_RUOLI, RUOLI as RUOLI_PROVINO }
@@ -1032,6 +1033,14 @@ prova('alla sveglia si dice fra quanto ripassare', () => {
   assert.equal(secondiAlProssimo([oggi], oggi, 20, 1), null, 'dopo il riepilogo la giornata e finita');
   assert.equal(secondiAlProssimo([oggi, domani], oggi, 23, 30), 9 * 3600);
   assert.equal(secondiAlProssimo([], oggi, 14, 0), null);
+});
+
+prova('una sveglia in ritardo non e una sveglia ferma', () => {
+  const ora = Date.parse('2026-12-28T12:00:00Z');
+  const fa = ore => new Date(ora - ore * 3600000).toISOString();
+  assert.equal(oreDiSilenzio(fa(11), ora), null, 'il ritardo piu lungo mai visto');
+  assert.equal(oreDiSilenzio(fa(30), ora), 30);
+  assert.equal(oreDiSilenzio(null, ora), null, 'appena pubblicato: ancora non si sa');
 });
 
 prova('le quattro fasce sono quattro nomi diversi', () => {

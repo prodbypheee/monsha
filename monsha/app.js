@@ -150,7 +150,7 @@
     const foto = [
       ['gal-1-tempio',      'Il cancello del tempio'],
       ['gal-2-controller',  'Dove si decide tutto'],
-      ['gal-3-bacheca',     'Venti titoli in bacheca'],
+      ['gal-3-bacheca',     'Ventuno titoli in bacheca'],
       ['gal-4-curva',       'La curva sotto i fumogeni'],
       ['gal-5-lavagna',     'Moduli provati, non improvvisati'],
       ['gal-6-spogliatoio', "Prima dell'ingresso in campo"],
@@ -3023,6 +3023,7 @@
         giorni = r.dati.giorni;
         orizzonte = r.dati.orizzonte || 35;
         chiavePush = (r.dati.push && r.dati.push.chiave) || '';
+        vestiSveglia(r.dati.svegliaFerma);
 
         $('convCapitano').hidden = !io.convoca;
         if (io.convoca) {
@@ -3072,8 +3073,20 @@
         caricaPresenze();
       }
 
+      /* La sveglia sta su GitHub e quando si spegne non lo dice a
+         nessuno: lo dice il sito, a chi puo riaccenderla. */
+      function vestiSveglia(ore) {
+        $('arSveglia').hidden = !ore;
+        if (!ore) return;
+        $('arSvegliaTesto').textContent = 'La sveglia degli avvisi non bussa da ' +
+          (ore < 48 ? ore + ' ore' : Math.floor(ore / 24) + ' giorni') +
+          ': gli avvisi degli allenamenti potrebbero non partire. Su GitHub premi ' +
+          '«Enable workflow» se c’è, altrimenti «Run workflow».';
+      }
+
       function chiudi() {
         formazione.chiudi();
+        vestiSveglia(null);
         $('arOggi').hidden = true;
         $('convPresenze').hidden = true;
         $('convSolleciti').hidden = true;
@@ -3110,6 +3123,7 @@
         io = r.dati.io;
         oggi = r.dati.oggi;
         giorni = r.dati.giorni;
+        vestiSveglia(r.dati.svegliaFerma);
 
         $('convCapitano').hidden = !io.convoca;
         if (io.convoca && !staScegliendo) { scelti = new Set(giorni); disegnaCalendario(); }

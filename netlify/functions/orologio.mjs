@@ -28,7 +28,7 @@
    ============================================================= */
 
 import { json, errore, esigiMembro } from '../lib/comune.mjs';
-import batti, { prossimoGiro } from '../lib/orologio.mjs';
+import batti, { prossimoGiro, segnaSveglia } from '../lib/orologio.mjs';
 
 /* Il segreto sta in una variabile d'ambiente e non nel codice: questo
    repository e pubblico, e un segreto scritto in un file smette di
@@ -66,6 +66,8 @@ export default async (req) => {
     const g = await esigiMembro(req, segreto);
     if (g.errore) return g.errore;
   }
+
+  if (dallaSveglia) await segnaSveglia();
 
   try {
     await batti();

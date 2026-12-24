@@ -186,7 +186,10 @@ rimedi:
   il prossimo avviso e, se manca meno di quattro ore, l’azione resta lì e
   ribussa al minuto giusto. Nei giorni senza allenamento finisce subito;
 - **si riaccende da sola** a ogni giro. Se un giorno risultasse spenta lo
-  stesso: GitHub → Actions → Orologio → *Enable workflow*.
+  stesso: GitHub → Actions → Orologio → *Enable workflow*. GitHub non
+  garantisce che basti, quindi il sito controlla: se la sveglia non bussa
+  da più di un giorno, l’amministratore trova un riquadro «Notifiche
+  ferme» in cima all’area riservata, con il collegamento per riaccenderla.
 
 **Il telefono si riconsegna.** A ogni ingresso nell’area la pagina
 ridice al server la sottoscrizione del dispositivo, e se è sparita ne fa

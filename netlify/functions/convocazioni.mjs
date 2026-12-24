@@ -41,7 +41,7 @@ import {
 } from '../lib/push.mjs';
 
 import { mandaMail, postaConfigurata } from '../lib/posta.mjs';
-import { ultimoGiro, lasciaBiglietto, leggiBiglietto } from '../lib/orologio.mjs';
+import { ultimoGiro, lasciaBiglietto, leggiBiglietto, svegliaFerma } from '../lib/orologio.mjs';
 import { preparaRiepilogo, leggiRosa } from '../lib/mail-riepilogo.mjs';
 
 import {
@@ -77,7 +77,9 @@ async function stato(req, segreto) {
     oggi:      oggiRoma(),
     prossimo:  prossimoGiorno(giorni),
     orizzonte: ORIZZONTE_GIORNI,
-    push: { chiave: chiavePubblica() }
+    push: { chiave: chiavePubblica() },
+    // Solo a chi puo farci qualcosa.
+    svegliaFerma: u.ruolo === 'admin' ? await svegliaFerma() : null
   });
 }
 
