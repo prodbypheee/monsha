@@ -58,6 +58,8 @@ import {
 } from '../lib/comune.mjs';
 
 import { mandaMail } from '../lib/posta.mjs';
+import { avvisaChiGestisce } from '../lib/avvisi.mjs';
+import { quantoAspettare, segnaPassaggio } from '../lib/candidature.mjs';
 
 /* ---------- costanti ------------------------------------------ */
 
@@ -118,6 +120,28 @@ async function avvisaAdmin(utente, origine) {
   });
 }
 
+/* La stessa notizia sul telefono di chi puo approvare.
+
+   Registrarsi e aperto a chiunque, quindi c'e un freno: una notifica
+   ogni due minuti dallo stesso indirizzo di rete. La richiesta si salva
+   comunque e resta in Gestione — si risparmia solo lo squillo. E non
+   deve mai poter far fallire una registrazione gia riuscita. */
+async function notificaRichiesta(req, utente, origine) {
+  try {
+    const porta = 'accesso:' + (req.headers.get('x-nf-client-connection-ip') || 'ignoto');
+    if (await quantoAspettare(porta) > 0) return;
+    await segnaPassaggio(porta);
+    await avvisaChiGestisce({
+      titolo: 'Richiesta di accesso 🔑',
+      testo: utente.idGioco + ' (' + utente.piattaforma + ') chiede di entrare nell’area riservata.',
+      tag: 'accesso-' + utente.idConfronto,
+      origine
+    });
+  } catch (e) {
+    console.error('area: notifica —', e && e.message);
+  }
+}
+
 /* ---------- azioni -------------------------------------------- */
 
 async function registrati(req, segreto, adminEmail, origine) {
@@ -168,7 +192,10 @@ async function registrati(req, segreto, adminEmail, origine) {
       { 'set-cookie': cookieSessione(gettone, DURATA_ADMIN) });
   }
 
-  await avvisaAdmin(utente, origine);
+  await Promise.all([
+    avvisaAdmin(utente, origine),
+    notificaRichiesta(req, utente, origine)
+  ]);
 
   /* Anche a chi resta in attesa si da subito il cookie di sessione.
      Non gli apre niente — ogni endpoint esige stato "approvato", e

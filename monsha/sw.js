@@ -51,7 +51,9 @@ self.addEventListener('push', evento => {
     // Stesso tag per la stessa giornata: la seconda notifica sostituisce
     // la prima invece di accatastarsi, e renotify la fa comunque
     // suonare, altrimenti la sostituzione passerebbe inosservata.
-    tag:   'convocazione-' + (d.data || 'oggi'),
+    // Chi manda puo dare un'etichetta sua: due candidature sono due
+    // notizie, e la seconda non deve cancellare la prima.
+    tag:   d.tag || 'convocazione-' + (d.data || 'oggi'),
     renotify: true,
     requireInteraction: true,
     /* Su Android la notifica aperta mostra anche un'immagine grande:

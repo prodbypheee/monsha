@@ -15,9 +15,8 @@
                     lasciare a chiunque abbia un accesso.
    ============================================================= */
 
-import { json, errore, esigiGestione, tuttiGliUtenti, chiave } from '../lib/comune.mjs';
-import { riceveIlRiepilogo } from '../lib/convocazioni.mjs';
-import { manda, pushConfigurato } from '../lib/push.mjs';
+import { json, errore, esigiGestione } from '../lib/comune.mjs';
+import { avvisaChiGestisce } from '../lib/avvisi.mjs';
 import {
   validaCandidatura, salvaCandidatura, leggiCandidature,
   quantoAspettare, segnaPassaggio, potaVecchie, eliminaCandidatura,
@@ -32,42 +31,24 @@ const daDove = req =>
   (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
   'ignoto';
 
-/* Chi va avvisato quando arriva una candidatura: amministratore,
-   capitano e amministrazione. E lo stesso elenco che riceve il
-   riepilogo delle 20:00, e non e un caso — sono le persone che
-   rispondono di chi entra nel club.
-
-   Due giorni di validita: una candidatura non e urgente come un
-   allenamento fra due ore, ma non deve nemmeno svanire perche il
-   telefono era spento un pomeriggio. */
-async function avvisaChiGestisce(voce, origine) {
-  if (!pushConfigurato()) return 0;
-
-  const chi = riceveIlRiepilogo(await tuttiGliUtenti());
-  if (!chi.length) return 0;
-
+/* Chi e, in che ruolo e su cosa gioca: il minimo per decidere se vale
+   la pena aprire il sito adesso o dopo cena. Il numero di telefono no —
+   una notifica si legge a schermo bloccato, e non e roba da lasciare
+   li. */
+function avvisaCandidatura(voce, origine) {
   /* Il ruolo in italiano corrente: "Attaccante e Seconda punta" si
      legge, "Attaccante, Seconda punta" e un elenco. */
   const ruoli = voce.ruoli.length > 1
     ? voce.ruoli.slice(0, -1).join(', ') + ' e ' + voce.ruoli[voce.ruoli.length - 1]
     : voce.ruoli[0];
 
-  const carico = {
+  return avvisaChiGestisce({
     titolo: 'Qualcuno vuole entrare 🥋',
-    /* Chi e, in che ruolo e su cosa gioca: il minimo per decidere se
-       vale la pena aprire il sito adesso o dopo cena. Il numero di
-       telefono no — una notifica si legge a schermo bloccato, e non
-       e roba da lasciare li. */
     testo: voce.id + ' si è candidato come ' + ruoli.toLowerCase() +
            ', su ' + voce.piattaforma + '.',
-    /* Niente campo `data`, e di proposito: e quello che fa comparire
-       i bottoni Presente e Assente dentro la notifica, e su una
-       candidatura non vorrebbero dire niente. */
-    vai: origine + '/area-riservata?tab=gestione'
-  };
-
-  const esiti = await Promise.all(chi.map(u => manda(chiave(u.email), carico, 48 * 3600)));
-  return esiti.reduce((a, b) => a + b, 0);
+    tag: 'candidatura-' + voce.id,
+    origine
+  });
 }
 
 async function invia(req) {
@@ -91,7 +72,7 @@ async function invia(req) {
      che si e candidata non c'entra niente. */
   let avvisati = 0;
   try {
-    avvisati = await avvisaChiGestisce(esito.voce, new URL(req.url).origin);
+    avvisati = await avvisaCandidatura(esito.voce, new URL(req.url).origin);
   } catch (e) {
     console.error('candidature: avviso —', e && e.message);
   }
