@@ -24,7 +24,13 @@ export const COOKIE       = 'ms_sessione';
    l'accesso davvero permanente non e comunque questo numero ma il
    rinnovo a ogni visita: chi apre il sito ogni tanto non lo rifa mai. */
 export const DURATA       = 60 * 60 * 24 * 400;
-export const DURATA_ADMIN = 60 * 60 * 24 * 2;   // il pannello vale di piu
+/* Il pannello vale di piu, e la sua sessione resta piu corta di quella
+   dei membri. Erano due giorni: bastava saltare un fine settimana per
+   dover ridigitare tutto. Trenta giorni che ripartono a ogni visita
+   vogliono dire che chi apre il sito almeno una volta al mese non rivede
+   piu il modulo. Il prezzo e che un cookie rubato vale piu a lungo; per
+   buttarli tutti in un colpo si cambia AUTH_SECRET su Netlify. */
+export const DURATA_ADMIN = 60 * 60 * 24 * 30;
 
 /* Gli incarichi delle convocazioni. Sono una cosa diversa da `ruolo`
    (admin / membro): quello dice chi comanda sugli accessi, questo dice

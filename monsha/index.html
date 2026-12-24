@@ -533,6 +533,7 @@
         <h3 class="wiz-tit" id="arAvvisoTit">Richiesta inviata</h3>
         <p class="wiz-sub" id="arAvvisoTesto"></p>
         <div class="ar-azioni">
+          <button type="button" class="btn" id="arAvvisoRiprova" hidden>Riprova</button>
           <button type="button" class="btn" id="arAvvisoIndietro">Torna all'accesso</button>
         </div>
       </div>
@@ -866,10 +867,14 @@
       </aside>
 
       <!-- ===================== CAMPIONATO =====================
-           Non e roba nostra: la scrive eLudo, dove il campionato si
-           gioca davvero. Qui si legge e basta, e la pagina lo dice
+           Non e roba nostra: la scrivono eLudo e FVPA, dove i
+           campionati si giocano davvero. Qui si legge e basta, e la pagina lo dice
            apertamente — nessun numero e battuto a mano. -->
       <section id="pan-campionato" hidden>
+
+        <!-- eLudo o FVPA: i bottoni li mette app.js, uno per ogni
+             campionato che il server e riuscito a leggere. -->
+        <div class="conv-giorni" id="campFonti" style="margin-bottom:18px;"></div>
 
         <div class="camp-testa" id="campTesta" hidden>
           <div class="camp-posto"><b id="campPos">—</b><span id="campDove"></span></div>
@@ -899,7 +904,7 @@
                 <h3 class="wiz-tit" style="margin-top:14px;">I nostri</h3>
               </div>
             </div>
-            <p class="ar-aiuto" style="margin-top:16px;">Gol, assist e voto medio nel campionato, sommati partita per partita.</p>
+            <p class="ar-aiuto" id="campAiutoNostri" style="margin-top:16px;"></p>
             <div class="conv-giorni" id="campOrdina"></div>
             <div class="camp-elenco" id="campNostri"></div>
           </div>

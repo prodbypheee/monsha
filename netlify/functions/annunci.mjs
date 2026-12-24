@@ -15,7 +15,7 @@ import {
   json, errore, esigiMembro, tuttiGliUtenti, chiave
 } from '../lib/comune.mjs';
 
-import { daConvocare } from '../lib/convocazioni.mjs';
+import { approvati } from '../lib/convocazioni.mjs';
 import { manda, pushConfigurato } from '../lib/push.mjs';
 import { leggiRosa } from '../lib/mail-riepilogo.mjs';
 
@@ -75,7 +75,9 @@ async function pubblica(req, segreto) {
 async function avvisaTutti(autore, voce, sito) {
   if (!pushConfigurato()) return 0;
 
-  const membri = daConvocare(await tuttiGliUtenti())
+  // Approvati e non "da convocare": la bacheca e di tutto il club, e
+  // una leggenda che non si allena piu le notizie le legge lo stesso.
+  const membri = approvati(await tuttiGliUtenti())
     .filter(u => u.email !== autore.email);
   if (!membri.length) return 0;
 

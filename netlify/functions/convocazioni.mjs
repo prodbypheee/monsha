@@ -28,14 +28,16 @@ import {
 
 import {
   leggiGiorni, salvaGiorni, leggiRisposte, salvaRisposta, cancellaRisposta, fraGiorni,
-  prossimoGiorno, rispostaAmmessa, daConvocare, ORIZZONTE_GIORNI,
+  prossimoGiorno, rispostaAmmessa, daConvocare, approvati, ORIZZONTE_GIORNI,
   destinatariRiepilogo, leggiSolleciti, segnaSollecito, attesaSollecito, daSollecito,
   PAUSA_SOLLECITO_MS, oraArrivo, ORA_DEFAULT, oraTardi, fasciaDi
 } from '../lib/convocazioni.mjs';
 
+import { siConvoca } from '../lib/rosa.mjs';
+
 import {
   chiavePubblica, iscrivi, disiscrivi, sottoscrizioneValida,
-  manda, pushConfigurato
+  manda, pushConfigurato, sottoscrizioniDi
 } from '../lib/push.mjs';
 
 import { mandaMail, postaConfigurata } from '../lib/posta.mjs';
@@ -67,7 +69,9 @@ async function stato(req, segreto) {
       idGioco:   u.idGioco,
       ruolo:     u.ruolo,
       incarico:  incaricoDi(u),
-      convoca:   puoConvocare(u)
+      convoca:   puoConvocare(u),
+      // Falso per le leggende del club: guardano, ma non rispondono.
+      convocato: siConvoca(u)
     },
     giorni,
     oggi:      oggiRoma(),
@@ -183,6 +187,11 @@ async function giorni(req, segreto) {
 async function rispondi(req, segreto) {
   const g = await esigiMembro(req, segreto);
   if (g.errore) return g.errore;
+
+  /* Una leggenda non compare in nessun elenco: accettare la sua
+     risposta e poi non mostrarla a nessuno sarebbe una bugia. */
+  if (!siConvoca(g.utente))
+    return errore('Sei fra le Icons del club: non fai parte delle convocazioni.', 403);
 
   const corpo = await req.json().catch(() => ({}));
   const data  = String(corpo.data || '');
@@ -382,7 +391,7 @@ async function aggiungiProvinante(req, segreto) {
      nome in campo sono indistinguibili, e la formazione le
      tratterebbe come una sola. */
   const [utenti, provinanti] = await Promise.all([tuttiGliUtenti(), leggiProvinanti()]);
-  const presi = daConvocare(utenti).map(u => u.idGioco).concat(provinanti.map(p => p.id));
+  const presi = approvati(utenti).map(u => u.idGioco).concat(provinanti.map(p => p.id));
 
   const esito = validaProvinante(corpo, presi);
   if (esito.errore) return errore(esito.errore);
@@ -703,6 +712,9 @@ async function diagnosi(req, segreto) {
     membri: membri.length,
     conNotifiche,
     telefoni,
+    // Quanti dispositivi di chi sta guardando: "a me non arrivano" ha
+    // una risposta diversa da "non arrivano a nessuno".
+    miei: (await sottoscrizioniDi(chiave(g.utente.email))).length,
     configurato: {
       push: pushConfigurato(),
       posta: postaConfigurata(),

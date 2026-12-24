@@ -39,8 +39,8 @@
 
 import { tuttiGliUtenti, chiave, convoc, oggiRoma, oraRoma, minutoRoma, dataInLettere }
   from '../lib/comune.mjs';
-import { leggiGiorni, leggiRisposte, daConvocare, destinatariRiepilogo, fasciaDi }
-  from '../lib/convocazioni.mjs';
+import { leggiGiorni, leggiRisposte, daConvocare, destinatariRiepilogo, fasciaDi, validitaDi,
+  secondiAlProssimo } from '../lib/convocazioni.mjs';
 import { manda, pushConfigurato } from '../lib/push.mjs';
 import { mandaMail, postaConfigurata } from '../lib/posta.mjs';
 import { preparaRiepilogo } from '../lib/mail-riepilogo.mjs';
@@ -50,13 +50,16 @@ const SITO = process.env.URL || 'https://monacishaolin.it';
 /* Segno di spunta contro il doppio invio. Netlify puo rieseguire una
    funzione programmata se la prima volta e andata storta a meta, e
    due notifiche identiche a distanza di un minuto sono il modo piu
-   sicuro per far disattivare le notifiche a tutti. */
+   sicuro per far disattivare le notifiche a tutti.
+
+   Leggere e poi scrivere non basta: alle 14:00 in punto la sveglia e
+   due membri che aprono l'app possono passare insieme, leggere tutti e
+   tre "non ancora" e mandare tre volte. Con onlyIfNew e l'archivio a
+   decidere chi e arrivato primo, e gli altri lo sanno. */
 async function giaFatto(data, fascia) {
-  const k = 'inviate/' + data + '/' + fascia;
-  const c = await convoc().get(k, { type: 'json' }).catch(() => null);
-  if (c) return true;
-  await convoc().setJSON(k, { quando: new Date().toISOString() });
-  return false;
+  const { modified } = await convoc().setJSON('inviate/' + data + '/' + fascia,
+    { quando: new Date().toISOString() }, { onlyIfNew: true });
+  return !modified;
 }
 
 /* ---------- le notifiche -------------------------------------
@@ -71,29 +74,19 @@ const MOMENTI = {
     titolo: 'Buongiorno!',
     // 'Oggi' dice gia il giorno meglio della data scritta per
     // esteso: la notizia e che si allena, non quando.
-    testo:  () => 'Oggi c’è allenamento. Tocca qui e segna se ci sei.',
-    /* Cinque ore: scade alle 13:30, poco prima che parta il secondo
-       avviso. Un telefono acceso nel pomeriggio non deve trovarsi
-       addosso due volte la stessa domanda. */
-    vale: 5 * 3600
+    testo:  () => 'Oggi c’è allenamento. Tocca qui e segna se ci sei.'
   },
   pomeriggio: {
     titolo: 'Allenamento oggi',
-    testo:  quando => quando + ': ci sei stasera?',
-    // Quattro ore: scade alle 18:00, quando parte l'ultima chiamata.
-    vale: 4 * 3600
+    testo:  quando => quando + ': ci sei stasera?'
   },
   sera: {
     titolo: 'Fra poco si gioca',
-    testo:  () => 'Stasera allenamento. Se non hai ancora segnato presente o assente, fallo adesso.',
-    // Due ore: scade alle 20:00, con il riepilogo. Le tre notifiche
-    // della giornata non si sovrappongono mai — un telefono riacceso
-    // a sera ne trova una sola, quella giusta per l'ora che e.
-    vale: 2 * 3600
+    testo:  () => 'Stasera allenamento. Se non hai ancora segnato presente o assente, fallo adesso.'
   }
 };
 
-async function avvisa(data, utenti, momento) {
+async function avvisa(data, utenti, momento, vale) {
   const m = MOMENTI[momento];
   if (!m) throw new Error('momento sconosciuto: ' + momento);
 
@@ -118,12 +111,12 @@ async function avvisa(data, utenti, momento) {
      massimo di una funzione, e chi e in fondo all'elenco riceverebbe
      la notifica un minuto dopo gli altri.
 
-     La validita e scelta momento per momento e non e un dettaglio: un
-     telefono rimasto spento non deve accendersi la sera con addosso la
-     domanda di un allenamento gia cominciato, ne trovarsi due avvisi
-     della stessa giornata uno sopra l'altro. */
+     La validita arriva da validitaDi — fino all'avviso successivo — e
+     non e un dettaglio: un telefono rimasto spento non deve accendersi
+     la sera con addosso la domanda di un allenamento gia cominciato, ne
+     trovarsi due avvisi della stessa giornata uno sopra l'altro. */
   const esiti = await Promise.all(
-    utenti.map(u => manda(chiave(u.email), carico, m.vale)));
+    utenti.map(u => manda(chiave(u.email), carico, vale)));
 
   return esiti.reduce((a, b) => a + b, 0);
 }
@@ -178,7 +171,7 @@ async function giro(oggi, ora, minuto) {
     tuttiGliUtenti(), leggiRisposte(oggi)
   ]);
   const membri = daConvocare(utenti);
-  if (!membri.length) return 'nessun membro approvato';
+  if (!membri.length) return 'nessun membro da convocare';
 
   if (await giaFatto(oggi, fascia))
     return 'fascia ' + fascia + ' gia inviata oggi';
@@ -193,7 +186,7 @@ async function giro(oggi, ora, minuto) {
   if (!pushConfigurato())
     return 'notifiche saltate: mancano le chiavi VAPID';
 
-  const n = await avvisa(oggi, membri, fascia);
+  const n = await avvisa(oggi, membri, fascia, validitaDi(fascia, ora, minuto));
   return n + ' notifiche partite (' + fascia + ')';
 }
 
@@ -279,6 +272,11 @@ export async function segnaGiro(esito) {
 
 export async function ultimoGiro() {
   return convoc().get('orologio/ultimo', { type: 'json' }).catch(() => null);
+}
+
+/* Fra quanto conviene ripassare, detto alla sveglia. */
+export async function prossimoGiro() {
+  return secondiAlProssimo(await leggiGiorni(), oggiRoma(), oraRoma(), minutoRoma());
 }
 
 /* ---------- il battito ---------------------------------------- */

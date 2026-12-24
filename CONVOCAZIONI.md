@@ -157,7 +157,7 @@ risposto. Il colpetto sulla spalla di una persona vera funziona meglio,
 e chi ha già risposto non lo riceve affatto.
 
 Gli orari sono ora italiana e restano giusti anche col cambio dell'ora
-legale: l'orologio gira ogni mezz'ora e ogni volta guarda che ore sono
+legale: l'orologio a ogni giro guarda che ore sono
 a Roma, invece di fidarsi di un orario fisso in UTC che sbaglierebbe di
 un'ora per metà anno.
 
@@ -169,10 +169,37 @@ mai**. Il 3 settembre 2026 il segno di passaggio diceva «MAI»: non una
 volta, da quando esiste.
 
 Quindi la sveglia arriva da fuori. Un’azione programmata su GitHub
-bussa ogni mezz’ora a `POST /api/orologio/batti`; il sito guarda che
-ore sono a Roma e decide se c’è da mandare qualcosa. Tutta
-l’intelligenza resta sul server: su GitHub c’è solo il dito che suona
-il campanello.
+bussa a `POST /api/orologio/batti`; il sito guarda che ore sono a Roma
+e decide se c’è da mandare qualcosa. Tutta l’intelligenza resta sul
+server: su GitHub c’è solo il dito che suona il campanello.
+
+**GitHub non è puntuale, e si spegne da solo.** Chiesto un giro ogni
+mezz’ora, ne fa uno ogni quattro o cinque ore; e le azioni programmate
+dei repository fermi da sessanta giorni le disattiva. Il 13 novembre
+2026 è successo, e per sei settimane non è arrivata una notifica. Tre
+rimedi:
+
+- **ogni avviso ha una finestra larga** (8:30–13, 14–18, 18–20, 20–24)
+  invece di mezz’ora: se la sveglia tarda l’avviso arriva tardi, non mai,
+  e scade comunque quando parte il successivo;
+- **la sveglia sa aspettare**: il sito le risponde fra quanti secondi c’è
+  il prossimo avviso e, se manca meno di quattro ore, l’azione resta lì e
+  ribussa al minuto giusto. Nei giorni senza allenamento finisce subito;
+- **si riaccende da sola** a ogni giro. Se un giorno risultasse spenta lo
+  stesso: GitHub → Actions → Orologio → *Enable workflow*.
+
+**Il telefono si riconsegna.** A ogni ingresso nell’area la pagina
+ridice al server la sottoscrizione del dispositivo, e se è sparita ne fa
+una nuova: prima il sito poteva dire «attive» mentre il server quel
+telefono non lo aveva più. Chi le ha spente dal bottone resta spento.
+
+### Chi si convoca
+
+Tutti gli approvati **meno le leggende**: chi in `monsha/rosa.json` sta
+nel reparto `icons`, o nell’elenco `fuori_rosa` (chi non ha più una
+scheda ma ha ancora un account). Non compaiono fra presenti e assenti,
+nella formazione, nel riepilogo, e non ricevono gli avvisi degli
+allenamenti; gli annunci sì. La regola è in `netlify/lib/rosa.mjs`.
 
 **Serve una cosa sola, una volta:** inventare una frase lunga a caso e
 metterla in due posti con lo stesso valore —

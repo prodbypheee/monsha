@@ -16,12 +16,15 @@ import {
   incaricoDi, puoConvocare, puoGestire, oggiRoma, oraRoma, dataInLettere, dataValida
 } from '../netlify/lib/comune.mjs';
 import { fraGiorni, rispostaAmmessa, riceveIlRiepilogo, daConvocare, destinatariRiepilogo,
-  attesaSollecito, PAUSA_SOLLECITO_MS, fasciaDi, oraArrivo, scorriOra, ORA_DEFAULT, oraTardi }
+  attesaSollecito, PAUSA_SOLLECITO_MS, fasciaDi, validitaDi, secondiAlProssimo, approvati, oraArrivo, scorriOra, ORA_DEFAULT, oraTardi }
   from '../netlify/lib/convocazioni.mjs';
 import { CASELLE, verificaSchieramento, soloPresenti, partitaValida, PARTITE }
   from '../netlify/lib/formazione.mjs';
-import { scegliEvento, trovaNoi, raccogliStatistiche, piatto }
+import { ordinaEventi, trovaNoi, raccogliStatistiche, piatto, nomeSerie }
   from '../netlify/lib/campionato.mjs';
+import { fasiPossibili, distillaFvpa, CLUB_FVPA } from '../netlify/lib/fvpa.mjs';
+import { cheFare, RITOCCO_MS, INTERO_MS } from '../netlify/lib/classifiche.mjs';
+import { idNonConvocati, siConvoca } from '../netlify/lib/rosa.mjs';
 import { indicizzaRosa } from '../netlify/lib/mail-riepilogo.mjs';
 import { accendiSW } from './sw-finto.mjs';
 import { validaProvinante, repartoDi as repartoProvino, MAX_RUOLI, RUOLI as RUOLI_PROVINO }
@@ -216,6 +219,30 @@ prova('si convocano solo gli approvati', () => {
     { stato: 'rifiutato', email: 'c@c.it', idGioco: 'c' }
   ];
   assert.equal(daConvocare(gente).length, 1);
+});
+
+prova('le leggende del club non si convocano', () => {
+  const rosa = {
+    fuori_rosa: ['Andato_Via'],
+    giocatori: [
+      { nick: 'InCampo', reparto: 'difensori' },
+      { nick: 'Leggenda', reparto: 'icons', altriId: ['NomeVecchio'] }
+    ]
+  };
+  assert.deepEqual([...idNonConvocati(rosa)].sort(), ['andato_via', 'leggenda', 'nomevecchio']);
+});
+
+prova('nella rosa vera: chi e passato fra le leggende resta fuori, gli altri no', () => {
+  const u = idGioco => ({ stato: 'approvato', idGioco });
+  ['aletony10', 'Darckr0ck_h3', 'danilo90-ita', 'Mish__97', 'Maestro_Yoda02', 'ZUPPO23_fillo03 ']
+    .forEach(id => assert.equal(siConvoca(u(id)), false, id));
+  // Chi non ha ancora una scheda deve poter rispondere lo stesso.
+  ['SolenGooo', 'RageeVII', 'appena-arrivato']
+    .forEach(id => assert.equal(siConvoca(u(id)), true, id));
+
+  const tutti = [u('RageeVII'), u('Mish__97')];
+  assert.deepEqual(daConvocare(tutti).map(x => x.idGioco), ['RageeVII']);
+  assert.equal(approvati(tutti).length, 2, 'gli annunci li leggono anche loro');
 });
 
 prova('il riepilogo va a capitano, amministrazione e admin', () => {
@@ -689,28 +716,46 @@ prova('una rosa vuota non fa saltare niente', () => {
 
 console.log('\nIl campionato letto da eLudo');
 
-prova('fra i campionati si sceglie quello in corso', () => {
-  /* Il club resta iscritto anche agli anni passati: se si prendesse
-     il primo della lista, la pagina resterebbe ferma alla stagione
-     vecchia senza dirlo a nessuno. */
-  assert.equal(scegliEvento([
+prova('si guardano prima i campionati in corso, poi i finiti', () => {
+  const id = v => ordinaEventi(v).map(e => e.eventId);
+  assert.deepEqual(id([
     { eventId: 31, eventStatus: 'ended' },
-    { eventId: 99, eventStatus: 'running' }
-  ]).eventId, 99);
+    { eventId: 487, eventStatus: 'started' },
+    { eventId: 483, eventStatus: 'started' },
+    { eventId: 500, eventStatus: 'registration' }
+  ]), [487, 483, 500, 31]);
 });
 
-prova('se sono tutti finiti si tiene l\'ultimo', () => {
+prova('se sono tutti finiti si parte dall\'ultimo', () => {
   /* Fra una stagione e l'altra la pagina racconta com'e andata,
      invece di restare vuota per mesi. */
-  assert.equal(scegliEvento([
+  assert.equal(ordinaEventi([
     { eventId: 12, eventStatus: 'ended' },
     { eventId: 31, eventStatus: 'ended' }
-  ]).eventId, 31);
+  ])[0].eventId, 31);
 });
 
 prova('senza campionati non si inventa niente', () => {
-  assert.equal(scegliEvento([]), null);
-  assert.equal(scegliEvento(null), null);
+  assert.deepEqual(ordinaEventi([]), []);
+  assert.deepEqual(ordinaEventi(null), []);
+});
+
+prova('una coppa non e un campionato: si passa oltre', () => {
+  /* Il guasto di dicembre: dentro la Coppa Italia ci siamo, ma un
+     girone all'italiana non c'e, e la pagina restava alla stagione
+     prima. */
+  const coppa = {
+    teams: [{ teamId: 265, originalTeam: 265 }],
+    subEvents: [{ name: 'Champions League', phases: [
+      { id: 1, eventType: 'champions_league_with_subphases', teams: [{ teamId: 265, group: 'A' }] }] }]
+  };
+  assert.equal(trovaNoi(coppa, 265), null);
+});
+
+prova('la serie si legge dalla sezione, o dal nome dell\'evento', () => {
+  assert.equal(nomeSerie({ name: 'Eludo League' }, { serie: 'Serie B' }), 'Serie B');
+  assert.equal(nomeSerie({ name: 'EIGC Eludo League Serie C' }, { serie: 'Campionato' }), 'Serie C');
+  assert.equal(nomeSerie({ name: 'Torneo' }, { serie: 'Girone unico' }), 'Girone unico');
 });
 
 prova('la squadra si trova dall\'identita permanente, non dal nome', () => {
@@ -735,6 +780,29 @@ prova('la squadra si trova dall\'identita permanente, non dal nome', () => {
 
 prova('se il club non e nell\'evento non si tira a indovinare', () => {
   assert.equal(trovaNoi({ teams: [], subEvents: [] }, 265), null);
+});
+
+prova('due giocatori senza identificativo non diventano la stessa persona', () => {
+  /* Succede in due partite su tredici della Serie C: i gol di tutti
+     finivano sommati sul primo dell'elenco. */
+  const partite = [
+    { matchGroup: 'A', playerStats: [
+      { teamId: 1, gamerTag: 'uno', goal: 2, assists: 0, vote: 7 },
+      { teamId: 1, gamerTag: 'due', goal: 1, assists: 1, vote: 6 }] },
+    { matchGroup: 'A', playerStats: [{ playerId: 5, teamId: 1, gamerTag: 'Uno', goal: 1, assists: 0, vote: 8 }] }
+  ];
+  const r = raccogliStatistiche(partite, { 1: 'Monaci' }, 'A', 1);
+  assert.deepEqual(r.map(p => [p.nome, p.gol, p.partite]), [['uno', 3, 2], ['due', 1, 1]]);
+});
+
+prova('la stessa persona con due identificativi resta una', () => {
+  const partite = [
+    { matchGroup: 'A', playerStats: [{ playerId: 7, teamId: 1, gamerTag: 'Mish__97', goal: 4, assists: 3, vote: 8 }] },
+    { matchGroup: 'A', playerStats: [{ playerId: 99, teamId: 1, gamerTag: 'Mish__97 ', goal: 1, assists: 0, vote: 6 }] }
+  ];
+  const r = raccogliStatistiche(partite, { 1: 'Monaci' }, 'A', 1);
+  assert.equal(r.length, 1);
+  assert.deepEqual([r[0].gol, r[0].assist, r[0].partite, r[0].voto], [5, 3, 2, 7]);
 });
 
 prova('uno spazio in fondo al nome non fa due giocatori', () => {
@@ -867,6 +935,51 @@ prova('dalle 21:30 alle 23:30 ci sono quattro mezz\'ore e poi ci si ferma', () =
   assert.equal(giu, '21:30');
 });
 
+console.log('\nIl campionato letto da FVPA');
+
+const STEMMA = id => '/api/v1/clubs/' + id + '/logo/';
+
+prova('si cercano le leghe in corso, non le coppe ne le bozze', () => {
+  const comp = (name, status, format, starts_at) =>
+    ({ name, status, starts_at, stages: [{ id: name, format }] });
+  const fasi = fasiPossibili([
+    comp('Vecchia', 'COMPLETED', 'ROUND_ROBIN', '2025-10-01'),
+    comp('Coppa', 'IN_PROGRESS', 'KNOCKOUT', '2026-11-05'),
+    comp('Lega C1', 'IN_PROGRESS', 'ROUND_ROBIN', '2026-10-19'),
+    comp('San Marino', 'REGISTRATION_OPEN', 'ROUND_ROBIN', '2027-01-20'),
+    comp('Prova', 'ARCHIVED', 'ROUND_ROBIN', '2026-11-05')
+  ]);
+  assert.deepEqual(fasi.map(f => f.competizione), ['Lega C1', 'Vecchia']);
+});
+
+prova('gol e assist della stessa persona finiscono su una riga sola', () => {
+  const d = distillaFvpa({ fase: 'x', competizione: 'Lega C1', inCorso: true },
+    [{ registration_id: 'b', position: 2, club_name: 'Monaci Shaolin', club_logo: STEMMA(CLUB_FVPA),
+       played: 18, wins: 10, draws: 4, losses: 4, goals_for: 34, goals_against: 17, goal_difference: 17, points: 34 },
+     { registration_id: 'a', position: 1, club_name: 'Altri', club_logo: STEMMA('zzz'),
+       played: 18, wins: 14, draws: 3, losses: 1, goals_for: 47, goals_against: 10, goal_difference: 37, points: 45 }],
+    [{ player_id: 1, player_gamertag: 'RageeVII', club_name: 'Monaci Shaolin', club_logo: STEMMA(CLUB_FVPA), goals: 5 },
+     { player_id: 2, player_gamertag: 'Avversario', club_name: 'Altri', club_logo: STEMMA('zzz'), goals: 9 }],
+    [{ player_id: 1, player_gamertag: 'RageeVII', club_name: 'Monaci Shaolin', club_logo: STEMMA(CLUB_FVPA), assists: 11 }]);
+
+  assert.equal(d.noi.squadra.posizione, 2);
+  assert.equal(d.noi.squadra.squadre, 2);
+  assert.deepEqual(d.nostri.map(p => [p.nome, p.gol, p.assist, p.voto]), [['RageeVII', 5, 11, null]]);
+  assert.deepEqual(d.marcatori.map(p => p.nome), ['Avversario', 'RageeVII']);
+  assert.deepEqual(d.assistman.map(p => p.nome), ['RageeVII'], 'chi non ha assist non e un assistman');
+});
+
+prova('ogni minuto la classifica, ogni quarto d\'ora tutto', () => {
+  const ora = Date.parse('2026-12-28T21:00:00Z');
+  const copia = (letto, intero) => ({
+    letto: new Date(ora - letto).toISOString(), lettoIntero: new Date(ora - intero).toISOString() });
+  assert.equal(cheFare(null, ora), 'intero');
+  assert.equal(cheFare(copia(5000, 5000), ora), 'niente');
+  assert.equal(cheFare(copia(RITOCCO_MS, 5 * 60000), ora), 'ritocco');
+  assert.equal(cheFare(copia(1000, INTERO_MS), ora), 'intero');
+  assert.equal(cheFare({ letto: 'boh' }, ora), 'intero');
+});
+
 console.log('\nGli appuntamenti della giornata');
 
 prova('alle 8:30 si da il buongiorno', () => {
@@ -881,42 +994,44 @@ prova('alle 8:00 non si sveglia nessuno', () => {
   assert.equal(fasciaDi(8, 29), null);
 });
 
-prova('un ritardo del cron non fa saltare il buongiorno', () => {
-  /* Netlify fa partire una funzione all'orario giusto o qualche
-     istante dopo, mai prima: la tolleranza sta tutta in avanti. */
+prova('una sveglia in ritardo non fa saltare l\'avviso', () => {
+  /* La finestra era di mezz'ora, e GitHub passa ogni quattro ore: su
+     settantadue giorni quella delle 14:00 e stata centrata due volte. */
   assert.equal(fasciaDi(8, 31), 'mattina');
-  assert.equal(fasciaDi(8, 45), 'mattina');
-  assert.equal(fasciaDi(8, 59), 'mattina');
+  assert.equal(fasciaDi(11, 40), 'mattina');
+  assert.equal(fasciaDi(14, 30), 'pomeriggio');
+  assert.equal(fasciaDi(17, 59), 'pomeriggio');
+  assert.equal(fasciaDi(19, 59), 'sera');
+  assert.equal(fasciaDi(23, 59), 'riepilogo');
 });
 
-prova('alle 14:00 il secondo avviso, alle 14:30 no', () => {
+prova('ogni fascia comincia al suo minuto e non prima', () => {
+  assert.equal(fasciaDi(13, 59), null);
   assert.equal(fasciaDi(14, 0), 'pomeriggio');
-  assert.equal(fasciaDi(14, 12), 'pomeriggio');
-  assert.equal(fasciaDi(14, 30), null);
-});
-
-prova('alle 18:00 l\'ultima chiamata, alle 18:30 no', () => {
   assert.equal(fasciaDi(18, 0), 'sera');
-  assert.equal(fasciaDi(18, 29), 'sera');
-  assert.equal(fasciaDi(18, 30), null);
-});
-
-prova('alle 20:00 il riepilogo, alle 20:30 no', () => {
   assert.equal(fasciaDi(20, 0), 'riepilogo');
-  assert.equal(fasciaDi(20, 30), null);
 });
 
-prova('nelle altre ore non succede niente', () => {
-  for (let o = 0; o < 24; o++) {
-    for (const m of [0, 30]) {
-      const f = fasciaDi(o, m);
-      if (o === 8 && m === 30) continue;
-      if (o === 14 && m === 0) continue;
-      if (o === 18 && m === 0) continue;
-      if (o === 20 && m === 0) continue;
-      assert.equal(f, null, 'le ' + o + ':' + m + ' non dovrebbero fare niente');
-    }
-  }
+prova('di notte e a ridosso del secondo avviso non succede niente', () => {
+  for (let o = 0; o < 8; o++) assert.equal(fasciaDi(o, 30), null, 'alle ' + o + ':30');
+  assert.equal(fasciaDi(13, 0), null, 'il buongiorno alle 13 sarebbe una domanda doppia');
+});
+
+prova('una notifica scade quando parte la successiva', () => {
+  assert.equal(validitaDi('mattina', 8, 30), 5.5 * 3600);
+  assert.equal(validitaDi('mattina', 12, 30), 1.5 * 3600);
+  assert.equal(validitaDi('pomeriggio', 14, 0), 4 * 3600);
+  assert.equal(validitaDi('sera', 19, 30), 1800);
+  assert.equal(validitaDi('inventata', 19, 30), 0);
+});
+
+prova('alla sveglia si dice fra quanto ripassare', () => {
+  const oggi = '2026-12-28', domani = '2026-12-29';
+  assert.equal(secondiAlProssimo([oggi], oggi, 14, 0), 4 * 3600);
+  assert.equal(secondiAlProssimo([oggi], oggi, 7, 0), 1.5 * 3600);
+  assert.equal(secondiAlProssimo([oggi], oggi, 20, 1), null, 'dopo il riepilogo la giornata e finita');
+  assert.equal(secondiAlProssimo([oggi, domani], oggi, 23, 30), 9 * 3600);
+  assert.equal(secondiAlProssimo([], oggi, 14, 0), null);
 });
 
 prova('le quattro fasce sono quattro nomi diversi', () => {

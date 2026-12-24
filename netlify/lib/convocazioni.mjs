@@ -17,6 +17,7 @@
    ============================================================= */
 
 import { convoc, chiave, oggiRoma, oraRoma, dataValida, incaricoDi } from './comune.mjs';
+import { siConvoca } from './rosa.mjs';
 
 const GIORNI    = 'giorni';
 const RISPOSTE  = 'risposte/';
@@ -263,18 +264,51 @@ export function rispostaAmmessa(data) {
    Che cosa va fatto a quest'ora, o niente. Sta qui e non dentro
    l'orologio perche e una regola, e le regole si provano.
 
-   Il confronto sui minuti e "prima o dopo la mezz'ora" e non "esatto":
-   Netlify fa partire una funzione programmata all'orario giusto o
-   qualche istante dopo, mai prima, e con l'uguaglianza secca
-   un'esecuzione arrivata alle 8:31 non farebbe piu niente. Mezz'ora di
-   tolleranza in avanti costa niente, e il segno di spunta contro il
-   doppio invio impedisce comunque che la stessa fascia parta due
-   volte. */
+   OGNI FASCIA DURA FINO A QUANDO HA SENSO, non mezz'ora. Con mezz'ora
+   di tolleranza bastava che la sveglia arrivasse alle 14:40 e l'avviso
+   delle 14:00 non partiva piu, in silenzio. E la sveglia arriva tardi
+   quasi sempre: in settantadue giorni di giri di GitHub, fra uno e
+   l'altro passavano in media piu di quattro ore, e la finestra delle
+   14:00 e stata centrata due volte.
+
+   Meglio tardi che mai, quindi. Del doppio invio si occupa il segno di
+   spunta, che e per giornata e per fascia. Il buongiorno si ferma alle
+   13: a ridosso del secondo avviso sarebbero due domande uguali di
+   fila. */
+export const FASCE = [
+  { nome: 'mattina',    da:  8 * 60 + 30, a: 13 * 60 },
+  { nome: 'pomeriggio', da: 14 * 60,      a: 18 * 60 },
+  { nome: 'sera',       da: 18 * 60,      a: 20 * 60 },
+  { nome: 'riepilogo',  da: 20 * 60,      a: 24 * 60 }
+];
+
 export function fasciaDi(ora, minuto) {
-  if (ora === 8  && minuto >= 30) return 'mattina';
-  if (ora === 14 && minuto <  30) return 'pomeriggio';
-  if (ora === 18 && minuto <  30) return 'sera';
-  if (ora === 20 && minuto <  30) return 'riepilogo';
+  const m = ora * 60 + minuto;
+  const f = FASCE.find(x => m >= x.da && m < x.a);
+  return f ? f.nome : null;
+}
+
+/* Quanto deve vivere una notifica che parte adesso: fino al momento in
+   cui parte la successiva, non di piu. Un telefono riacceso la sera
+   deve trovarsi addosso una domanda sola, quella giusta per l'ora. */
+export function validitaDi(fascia, ora, minuto) {
+  const i = FASCE.findIndex(x => x.nome === fascia);
+  if (i < 0) return 0;
+  const fine = i + 1 < FASCE.length ? FASCE[i + 1].da : FASCE[i].a;
+  return Math.max(0, fine - (ora * 60 + minuto)) * 60;
+}
+
+/* Fra quanti secondi c'e il prossimo appuntamento, guardando oggi e
+   domani; null se non si allena nessuno dei due giorni. Lo legge la
+   sveglia, per ripassare al minuto giusto invece che quando capita. */
+export function secondiAlProssimo(giorni, oggi, ora, minuto) {
+  const adesso = ora * 60 + minuto;
+  if (giorni.includes(oggi)) {
+    const f = FASCE.find(x => x.da > adesso);
+    if (f) return (f.da - adesso) * 60;
+  }
+  if (giorni.includes(fraGiorni(oggi, 1)))
+    return (24 * 60 - adesso + FASCE[0].da) * 60;
   return null;
 }
 
@@ -354,10 +388,19 @@ export function daSollecito(ultimo, adesso = Date.now()) {
 }
 
 /* ---------- chi va convocato -----------------------------------
-   Tutti i membri approvati, capitano compreso: anche lui deve dire
-   se c'e, altrimenti la lista che gli arriva alle 20:00 e monca
-   proprio della persona che la legge. */
+   I membri approvati, capitano compreso: anche lui deve dire se c'e,
+   altrimenti la lista che gli arriva alle 20:00 e monca proprio della
+   persona che la legge.
+
+   Meno le leggende del club: hanno un account e lo tengono, ma non si
+   allenano. Chi sono lo dice la rosa, vedi rosa.mjs. */
 export const daConvocare = utenti =>
+  approvati(utenti).filter(siConvoca);
+
+/* Tutti quelli che possono entrare, leggende comprese. Serve per gli
+   annunci, che sono la bacheca di tutto il club, e per sapere quali
+   nomi sono gia presi. */
+export const approvati = utenti =>
   utenti.filter(u => u.stato === 'approvato');
 
 export const riceveIlRiepilogo = utenti =>

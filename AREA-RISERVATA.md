@@ -102,9 +102,13 @@ campo password compare da solo — non resti fuori.
   membro già approvato, e chi è connesso in quel momento cade fuori al
   primo caricamento: la sessione viene ricontrollata contro il database
   a ogni richiesta, non ci si fida del cookie.
-- **Accesso** → cookie firmato, `HttpOnly` e `Secure`: 30 giorni per un
-  membro, 2 giorni per te, perché un cookie del pannello rubato vale
-  molto più di uno di un membro.
+- **Accesso** → cookie firmato, `HttpOnly` e `Secure`: 400 giorni per un
+  membro, 30 per te, perché un cookie del pannello rubato vale molto più
+  di uno di un membro. Il conto riparte a ogni visita. Per te erano 2
+  giorni, e bastava saltare un fine settimana per dover ridigitare tutto.
+  Per buttare fuori tutti in un colpo si cambia `AUTH_SECRET`.
+  Se il sito non risponde o manca la rete **non** compare più il modulo
+  di accesso: si riprova da soli, e poi c'è un bottone «Riprova».
   Non è leggibile da JavaScript, quindi non è rubabile con un XSS, e
   non è falsificabile senza `AUTH_SECRET`: nessuno può promuoversi
   amministratore riscrivendoselo.
