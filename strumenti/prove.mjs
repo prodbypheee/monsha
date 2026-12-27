@@ -30,7 +30,8 @@ import { indicizzaRosa } from '../netlify/lib/mail-riepilogo.mjs';
 import { accendiSW } from './sw-finto.mjs';
 import { validaProvinante, repartoDi as repartoProvino, MAX_RUOLI, RUOLI as RUOLI_PROVINO }
   from '../netlify/lib/provinanti.mjs';
-import { validaCandidatura, attesaInvio, LIMITI, PAUSA_INVIO_MS, numeroWhatsApp }
+import { validaCandidatura, attesaInvio, LIMITI, PAUSA_INVIO_MS, numeroWhatsApp,
+  ripulisciChiusi, cambiaChiusi, ruoliPieni, frasePieni }
   from '../netlify/lib/candidature.mjs';
 
 let fatte = 0, rotte = 0;
@@ -627,6 +628,28 @@ prova('roba che non e una lista non fa saltare niente', () => {
   const v = validaCandidatura({ ...BUONA, comp: 'non una lista', club: null }).voce;
   assert.deepEqual(v.comp, []);
   assert.deepEqual(v.club, []);
+});
+
+prova('senza che nessuno tocchi niente i ruoli sono tutti aperti', () => {
+  assert.deepEqual(ripulisciChiusi(undefined), []);
+  assert.deepEqual(ripulisciChiusi('Portiere'), []);
+  assert.deepEqual(ripulisciChiusi(['Portiere', 'Portiere', 'Magazziniere']), ['Portiere']);
+});
+
+prova('un ruolo si chiude e si riapre senza toccare gli altri', () => {
+  const uno = cambiaChiusi([], 'Portiere', false);
+  const due = cambiaChiusi(uno, 'Attaccante', false);
+  assert.deepEqual(due, ['Portiere', 'Attaccante']);
+  assert.deepEqual(cambiaChiusi(due, 'Attaccante', false), due);
+  assert.deepEqual(cambiaChiusi(due, 'Portiere', true), ['Attaccante']);
+  assert.equal(cambiaChiusi([], 'Magazziniere', false), null);
+  assert.equal(cambiaChiusi([], 'Portiere', 'no'), null);
+});
+
+prova('chi chiede un ruolo al completo viene riconosciuto, gli altri no', () => {
+  assert.deepEqual(ruoliPieni(['Attaccante'], ['Portiere']), []);
+  assert.deepEqual(ruoliPieni(['Attaccante', 'Portiere'], ['Portiere']), ['Portiere']);
+  assert.match(frasePieni(['Portiere', 'Attaccante']), /portiere e attaccante/);
 });
 
 prova('il numero si ripulisce come lo vuole WhatsApp', () => {

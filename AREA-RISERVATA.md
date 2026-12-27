@@ -247,6 +247,21 @@ L'indirizzo di rete non si conserva in chiaro e non si mostra da
 nessuna parte: se ne tiene solo un'impronta, che serve a sapere «e lo
 stesso di prima?» e non «qual e».
 
+### I ruoli al completo
+
+In Gestione c'è lo stesso campo del modulo, tutto acceso. Chi gestisce
+tocca un ruolo e lo chiude; ritoccandolo lo riapre. In «Unisciti» quel
+ruolo diventa grigio, sbarrato, con scritto «pieno»: non si può
+scegliere.
+
+I tre difensori centrali sono un ruolo solo e si chiudono insieme, così
+i due centrocampisti e i due attaccanti. Il controllo lo rifà il server
+all'invio: chi aveva la pagina aperta da prima torna al campo, con il
+resto del modulo ancora compilato, e la mail non parte.
+
+Si salva l'elenco dei ruoli chiusi, non di quelli aperti: se l'archivio
+è vuoto o non si legge, è tutto aperto.
+
 ### La notifica a chi gestisce
 
 A ogni candidatura, e a ogni richiesta di accesso all'area riservata,
