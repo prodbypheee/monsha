@@ -591,7 +591,7 @@ button, input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) { .casella.scossa .casella-cerchio { animation: none; } }
 
 /* Lo stesso campo in Gestione: li il grigio si tocca, per riaprire. */
-.campo-gestione { max-width: 360px; margin-left: auto; margin-right: auto; }
+.campo.campo-gestione { max-width: 360px; margin-left: auto; margin-right: auto; }
 .campo-gestione .casella.pieno-ruolo { cursor: pointer; }
 .ruoli-legenda {
   display: flex; justify-content: center; gap: 22px; margin: 0;
