@@ -545,7 +545,7 @@ button, input, select, textarea { font: inherit; }
 .campo-scelta { margin-top: 30px; }
 .campo-scelta .casella { cursor: pointer; }
 .campo-scelta .casella-cerchio { transition: border-color .2s, background .2s, transform .12s; }
-.campo-scelta .casella:hover .casella-cerchio { border-color: var(--line-2); transform: scale(1.04); }
+.campo-scelta .casella:hover .casella-cerchio { border-color: rgba(236,233,228,.75); transform: scale(1.04); }
 
 .ruolo-sigla {
   font-family: 'Instrument Serif', Georgia, serif;
@@ -559,6 +559,47 @@ button, input, select, textarea { font: inherit; }
   box-shadow: 0 0 18px var(--acc-glow);
 }
 .campo-scelta .casella[aria-pressed="true"] .ruolo-sigla { color: var(--acc); }
+
+/* Libero: ben leggibile, perche si distingua a colpo d'occhio da uno
+   al completo. */
+.campo-scelta .casella-cerchio { border-color: rgba(236,233,228,.42); }
+.campo-scelta .ruolo-sigla { color: var(--txt-2); }
+
+/* Al completo: spento, tratteggiato e con la sigla sbarrata. Un ruolo
+   non ancora scelto e gia grigio di suo, quindi il colore da solo non
+   basterebbe a dire "questo non si puo". */
+.campo-scelta .casella.pieno-ruolo { cursor: not-allowed; }
+.campo-scelta .casella.pieno-ruolo .casella-cerchio,
+.campo-scelta .casella.pieno-ruolo:hover .casella-cerchio {
+  border: 1px dashed rgba(236,233,228,.2); background: rgba(70,70,74,.3);
+  box-shadow: none; transform: none;
+}
+.campo-scelta .casella.pieno-ruolo .ruolo-sigla {
+  color: rgba(236,233,228,.34); text-decoration: line-through;
+}
+.casella-pieno {
+  /* Dentro il cerchio, non sotto: fra il centrale e il portiere non
+     c'e posto per una riga in piu. */
+  position: absolute; bottom: 21%; left: 50%; transform: translateX(-50%);
+  font-size: 7.5px; line-height: 1; font-weight: 700; letter-spacing: .06em;
+  text-transform: uppercase; color: var(--txt-3);
+}
+.campo-scelta .casella.pieno-ruolo .ruolo-sigla { transform: translateY(-5px); }
+.casella:not(.pieno-ruolo) .casella-pieno { display: none; }
+.casella.scossa .casella-cerchio { animation: scossa .32s; }
+@keyframes scossa { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+@media (prefers-reduced-motion: reduce) { .casella.scossa .casella-cerchio { animation: none; } }
+
+/* Lo stesso campo in Gestione: li il grigio si tocca, per riaprire. */
+.campo.campo-gestione { max-width: 360px; margin-left: auto; margin-right: auto; }
+.campo-gestione .casella.pieno-ruolo { cursor: pointer; }
+.ruoli-legenda {
+  display: flex; justify-content: center; gap: 22px; margin: 0;
+  font-size: 12.5px; color: var(--txt-3);
+}
+.ruoli-legenda span { display: inline-flex; align-items: center; gap: 8px; }
+.ruoli-legenda i { width: 13px; height: 13px; border-radius: 50%; border: 1px dashed rgba(236,233,228,.35); background: rgba(70,70,74,.3); }
+.ruoli-legenda i.aperto { border: 1px solid var(--acc); background: var(--acc-soft); }
 
 /* Il suggerimento sotto il campo: piccolo, perche e una legenda
    e non un titolo, e va a capo da solo su schermo stretto. */

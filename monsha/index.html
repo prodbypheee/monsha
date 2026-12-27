@@ -794,7 +794,7 @@
                 <div class="eyebrow" id="formEtichetta">Formazione</div>
                 <h3 class="wiz-tit" id="formQuando" style="margin-top:14px;">—</h3>
               </div>
-              <span class="conv-stato" id="formModulo">3-4-1-2</span>
+              <span class="conv-stato" id="formModulo">3-1-4-2</span>
             </div>
 
             <div class="conv-giorni" id="formPartite"></div>
@@ -995,6 +995,26 @@
 
       <!-- ===================== GESTIONE (solo admin) ===================== -->
       <section id="pan-gestione" hidden>
+
+        <!-- Quali ruoli si possono scegliere in "Unisciti". Il campo lo
+             disegna app.js: e lo stesso del modulo, linee comprese. -->
+        <div class="ar-scheda" id="arRuoli" style="margin-bottom:22px;">
+          <div class="ar-corpo">
+            <div class="ar-intestazione">
+              <div>
+                <div class="eyebrow">Provini</div>
+                <h3 class="wiz-tit" style="margin-top:14px;">Ruoli aperti</h3>
+              </div>
+              <span class="conv-stato" id="ruoliConta">—</span>
+            </div>
+            <p class="ar-aiuto" style="margin-top:16px;">Tocca un ruolo per chiuderlo quando siete al completo, ritoccalo per riaprirlo. In «Unisciti» diventa grigio e non si può scegliere. Vale subito.</p>
+            <div class="campo campo-scelta campo-gestione" id="campoGestione">
+              <div class="campo-caselle" id="ruoliGestione"></div>
+            </div>
+            <p class="ruoli-legenda"><span><i class="aperto"></i>Aperto</span><span><i></i>Al completo</span></p>
+            <p class="ar-esito" id="ruoliEsito" role="status" aria-live="polite"></p>
+          </div>
+        </div>
 
         <!-- Le candidature dei provini. Prima erano solo una mail che
              partiva dal browser di chi si candidava: se si perdeva,

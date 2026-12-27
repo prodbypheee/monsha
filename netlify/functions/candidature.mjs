@@ -1,7 +1,7 @@
 /* =============================================================
    MONACI SHAOLIN — candidature, lato server
    -------------------------------------------------------------
-   Due porte, e sono diversissime fra loro:
+   Porte diversissime fra loro:
 
      POST /invia    APERTA A CHIUNQUE. E l'unico punto del sito dove
                     si scrive senza avere un accesso, perche chi si
@@ -13,6 +13,10 @@
                     Qui dentro ci sono numeri di telefono di persone
                     che non fanno parte del club: non e roba da
                     lasciare a chiunque abbia un accesso.
+
+     GET  /ruoli    APERTA A CHIUNQUE: dice solo quali ruoli sono al
+                    completo, che e quello che il modulo mostra.
+     POST /ruoli    solo per chi gestisce: ne apre o chiude uno.
    ============================================================= */
 
 import { json, errore, esigiGestione } from '../lib/comune.mjs';
@@ -20,7 +24,7 @@ import { avvisaChiGestisce } from '../lib/avvisi.mjs';
 import {
   validaCandidatura, salvaCandidatura, leggiCandidature,
   quantoAspettare, segnaPassaggio, potaVecchie, eliminaCandidatura,
-  numeroWhatsApp
+  numeroWhatsApp, leggiChiusi, salvaChiusi, cambiaChiusi, ruoliPieni, frasePieni
 } from '../lib/candidature.mjs';
 
 /* L'indirizzo di chi chiama lo mette Netlify. Non lo conserviamo in
@@ -56,6 +60,17 @@ async function invia(req) {
 
   const esito = validaCandidatura(corpo);
   if (esito.errore) return errore(esito.errore);
+
+  /* Il modulo i ruoli al completo non li fa scegliere, ma la pagina
+     puo essere rimasta aperta da prima che il capitano li chiudesse:
+     a decidere e il server. Se l'elenco non si legge si lascia
+     passare — meglio una candidatura di troppo che una persona persa.
+
+     Sta prima della pausa di due minuti apposta: chi viene respinto
+     qui deve poter correggere il ruolo e rimandare subito. */
+  const chiusi = await leggiChiusi().catch(() => []);
+  const pieni = ruoliPieni(esito.voce.ruoli, chiusi);
+  if (pieni.length) return json({ errore: frasePieni(pieni), chiusi }, 409);
 
   const manca = await quantoAspettare(daDove(req));
   if (manca > 0)
@@ -120,6 +135,22 @@ async function elimina(req, segreto) {
   return json({ ok: true });
 }
 
+async function ruoli() {
+  return json({ chiusi: await leggiChiusi() });
+}
+
+async function cambiaRuolo(req, segreto) {
+  const g = await esigiGestione(req, segreto);
+  if (g.errore) return g.errore;
+
+  const corpo = await req.json().catch(() => ({}));
+  const chiusi = cambiaChiusi(await leggiChiusi(), corpo.ruolo, corpo.aperto);
+  if (!chiusi) return errore('Ruolo non valido.');
+
+  await salvaChiusi(chiusi, g.utente.idGioco);
+  return json({ ok: true, chiusi });
+}
+
 export default async (req) => {
   const segreto = process.env.AUTH_SECRET;
   if (!segreto)
@@ -131,6 +162,8 @@ export default async (req) => {
     if (req.method === 'POST' && azione === 'invia')   return await invia(req);
     if (req.method === 'GET'  && azione === 'elenco')  return await elenco(req, segreto);
     if (req.method === 'POST' && azione === 'elimina') return await elimina(req, segreto);
+    if (req.method === 'GET'  && azione === 'ruoli')   return await ruoli();
+    if (req.method === 'POST' && azione === 'ruoli')   return await cambiaRuolo(req, segreto);
     return errore('Azione sconosciuta.', 404);
   } catch (e) {
     console.error('candidature:', e);

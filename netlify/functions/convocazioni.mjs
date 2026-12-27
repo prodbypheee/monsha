@@ -30,7 +30,8 @@ import {
   leggiGiorni, salvaGiorni, leggiRisposte, salvaRisposta, cancellaRisposta, fraGiorni,
   prossimoGiorno, rispostaAmmessa, daConvocare, approvati, ORIZZONTE_GIORNI,
   destinatariRiepilogo, leggiSolleciti, segnaSollecito, attesaSollecito, daSollecito,
-  PAUSA_SOLLECITO_MS, oraArrivo, ORA_DEFAULT, oraTardi, fasciaDi
+  PAUSA_SOLLECITO_MS, oraArrivo, ORA_DEFAULT, oraTardi, fasciaDi,
+  presenzeRecenti
 } from '../lib/convocazioni.mjs';
 
 import { siConvoca } from '../lib/rosa.mjs';

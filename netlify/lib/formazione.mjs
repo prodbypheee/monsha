@@ -6,9 +6,9 @@
    ha segnato PRESENTE quel giorno; tutti gli altri la vedono e
    basta.
 
-   Il modulo e il 3-4-1-2, lo stesso del modulo di candidatura:
-   tre centrali, due esterni e due centrali di centrocampo, un
-   trequartista, due punte. Le coordinate sono percentuali sul
+   Il modulo e il 3-1-4-2, lo stesso del modulo di candidatura:
+   tre centrali, un mediano davanti a loro, due esterni e due
+   centrali di centrocampo, due punte. Le coordinate sono percentuali sul
    campo disegnato nel sito — 0 in alto (porta avversaria), 100 in
    basso (porta nostra) — cosi lo stesso elenco vale sia per il
    disegno sia per i controlli del server, e non si possono
@@ -27,20 +27,20 @@ import { convoc } from './comune.mjs';
 
 const PREFISSO = 'formazione/';
 
-export const MODULO = '3-4-1-2';
+export const MODULO = '3-1-4-2';
 
 export const CASELLE = [
   { id: 'por',  eti: 'POR', reparto: 'portieri',       x: 50, y: 90 },
-  { id: 'dcs',  eti: 'DC',  reparto: 'difensori',      x: 20, y: 72 },
-  { id: 'dcc',  eti: 'DC',  reparto: 'difensori',      x: 50, y: 76 },
-  { id: 'dcd',  eti: 'DC',  reparto: 'difensori',      x: 80, y: 72 },
-  { id: 'es',   eti: 'ES',  reparto: 'centrocampisti', x: 11, y: 50 },
-  { id: 'cdcs', eti: 'CDC', reparto: 'centrocampisti', x: 37, y: 55 },
-  { id: 'cdcd', eti: 'CDC', reparto: 'centrocampisti', x: 63, y: 55 },
-  { id: 'ed',   eti: 'ED',  reparto: 'centrocampisti', x: 89, y: 50 },
-  { id: 'coc',  eti: 'COC', reparto: 'centrocampisti', x: 50, y: 34 },
-  { id: 'atts', eti: 'ATT', reparto: 'attaccanti',     x: 33, y: 15 },
-  { id: 'attd', eti: 'ATT', reparto: 'attaccanti',     x: 67, y: 15 }
+  { id: 'dcs',  eti: 'DC',  reparto: 'difensori',      x: 20, y: 67 },
+  { id: 'dcc',  eti: 'DC',  reparto: 'difensori',      x: 50, y: 72 },
+  { id: 'dcd',  eti: 'DC',  reparto: 'difensori',      x: 80, y: 67 },
+  { id: 'cdc',  eti: 'CDC', reparto: 'centrocampisti', x: 50, y: 52 },
+  { id: 'es',   eti: 'ES',  reparto: 'centrocampisti', x: 11, y: 33 },
+  { id: 'ccs',  eti: 'CC',  reparto: 'centrocampisti', x: 37, y: 35 },
+  { id: 'ccd',  eti: 'CC',  reparto: 'centrocampisti', x: 63, y: 35 },
+  { id: 'ed',   eti: 'ED',  reparto: 'centrocampisti', x: 89, y: 33 },
+  { id: 'atts', eti: 'ATT', reparto: 'attaccanti',     x: 33, y: 13 },
+  { id: 'attd', eti: 'ATT', reparto: 'attaccanti',     x: 67, y: 13 }
 ];
 
 /* Gli Icons restano fuori per scelta: non e un reparto che compare
@@ -50,6 +50,20 @@ export const CASELLE = [
 
 const ID_CASELLE = CASELLE.map(c => c.id);
 const normId = v => String(v || '').trim().toLowerCase();
+
+/* Fino al 27 dicembre 2026 il modulo era il 3-4-1-2. Le formazioni
+   salvate allora hanno le caselle di allora: si traducono leggendo,
+   cosi nessuno sparisce dal campo. I due centrali restano i due
+   centrali; il trequartista, che non c'e piu, prende il posto del
+   mediano, che e la casella rimasta senza nessuno. */
+const CASELLE_DI_PRIMA = { cdcs: 'ccs', cdcd: 'ccd', coc: 'cdc' };
+
+export function traduciCaselle(schieramento) {
+  const nuovo = {};
+  for (const [casella, chi] of Object.entries(schieramento || {}))
+    nuovo[CASELLE_DI_PRIMA[casella] || casella] = chi;
+  return nuovo;
+}
 
 /* ---------- archivio ------------------------------------------ */
 
@@ -75,7 +89,7 @@ export async function leggiFormazione(data, partita = 1) {
   const v = await convoc().get(dove(data, partita), { type: 'json' }).catch(() => null);
   return {
     modulo: MODULO,
-    schieramento: (v && v.schieramento && typeof v.schieramento === 'object') ? v.schieramento : {},
+    schieramento: traduciCaselle(v && typeof v.schieramento === 'object' ? v.schieramento : {}),
     aggiornato: (v && v.aggiornato) || null,
     da: (v && v.da) || null
   };
@@ -105,7 +119,9 @@ export function verificaSchieramento(grezzo, presenti) {
   const pulito = {};
   const gia = new Set();
 
-  for (const [casella, valore] of Object.entries(grezzo)) {
+  // Tradotto anche qui: una pagina aperta da prima manda ancora le
+  // caselle vecchie.
+  for (const [casella, valore] of Object.entries(traduciCaselle(grezzo))) {
     if (!ID_CASELLE.includes(casella))
       return { errore: 'Casella sconosciuta: ' + casella };
 

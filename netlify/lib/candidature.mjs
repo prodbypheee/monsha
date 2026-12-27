@@ -24,6 +24,7 @@
    ============================================================= */
 
 import { getStore } from '@netlify/blobs';
+import { RUOLI } from './provinanti.mjs';
 
 const store = () => getStore({ name: 'area-candidature', consistency: 'strong' });
 
@@ -153,6 +154,49 @@ export async function quantoAspettare(ip) {
 
 export async function segnaPassaggio(ip) {
   await store().setJSON(PORTE + impronta(ip), { quando: new Date().toISOString() });
+}
+
+/* ---------- i ruoli al completo -------------------------------
+   Si tiene l'elenco dei ruoli CHIUSI e non di quelli aperti: cosi
+   "nessuno ha mai toccato niente" vuol dire tutto aperto, che e il
+   punto di partenza giusto, e un ruolo aggiunto domani nasce aperto
+   senza che qualcuno se ne debba ricordare. */
+
+const CHIUSI = 'impostazioni/ruoli-chiusi';
+const NOMI_RUOLI = RUOLI.map(r => r[0]);
+
+/* Solo ruoli che esistono, senza doppioni, sempre nello stesso ordine. */
+export const ripulisciChiusi = v =>
+  NOMI_RUOLI.filter(r => Array.isArray(v) && v.includes(r));
+
+/* Come diventa l'elenco dopo un tocco. Si manda un ruolo alla volta e
+   non tutto l'elenco: se capitano e amministratore hanno la pagina
+   aperta insieme, il tocco dell'uno non cancella quello dell'altro. */
+export function cambiaChiusi(chiusi, ruolo, aperto) {
+  if (!NOMI_RUOLI.includes(ruolo) || typeof aperto !== 'boolean') return null;
+  const senza = ripulisciChiusi(chiusi).filter(r => r !== ruolo);
+  return ripulisciChiusi(aperto ? senza : [...senza, ruolo]);
+}
+
+/* Quali, fra i ruoli chiesti, sono al completo. */
+export const ruoliPieni = (chiesti, chiusi) =>
+  ripulisciChiusi(chiusi).filter(r => (chiesti || []).includes(r));
+
+export function frasePieni(pieni) {
+  const nomi = pieni.length > 1
+    ? pieni.slice(0, -1).join(', ') + ' e ' + pieni[pieni.length - 1]
+    : pieni[0];
+  return 'In questo momento siamo al completo come ' + nomi.toLowerCase() +
+         ': scegli un altro ruolo.';
+}
+
+export async function leggiChiusi() {
+  const v = await store().get(CHIUSI, { type: 'json' });
+  return ripulisciChiusi(v && v.chiusi);
+}
+
+export async function salvaChiusi(chiusi, chi) {
+  await store().setJSON(CHIUSI, { chiusi, chi, quando: new Date().toISOString() });
 }
 
 /* ---------- scrivere e leggere ------------------------------- */

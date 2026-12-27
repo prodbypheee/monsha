@@ -82,6 +82,8 @@
     // L'area riservata si carica solo quando serve: senza questo segnale
     // il sito chiamerebbe il server a ogni visita, anche in home.
     if (tab === 'area') document.dispatchEvent(new CustomEvent('area:aperta'));
+    // Lo stesso per i ruoli al completo: si chiedono a chi apre il modulo.
+    if (tab === 'unisciti') document.dispatchEvent(new CustomEvent('unisciti:aperta'));
     rivela();
   }
 
@@ -340,6 +342,63 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape') chiudiFoglio(); });
   window.addEventListener('resize', () => { if (!stretto()) chiudiFoglio(); });
 
+  /* ---------- IL CAMPO DEI RUOLI --------------------------------
+     Lo usano in due: il modulo in "Unisciti", per scegliere, e la
+     Gestione, per dire quali ruoli sono al completo. */
+
+  /* IL 3-1-4-2, quello vero: le undici caselle della formazione,
+     con le stesse identiche coordinate. La fonte e
+     netlify/lib/formazione.mjs — se un giorno il modulo cambia, va
+     cambiato li e ricopiato qui, perche questa tab e pubblica e non
+     puo chiedere niente al server.
+
+     Undici caselle e sette ruoli: tre difensori centrali sono la
+     stessa cosa quando uno dice dove gioca, e due attaccanti pure.
+     Si tocca la casella, si salva il ruolo — e se uno tocca due
+     caselle dello stesso ruolo, il ruolo resta uno. */
+  const RUOLI = [
+    ['por',  'POR', 'Portiere',              50, 90],
+    ['dcs',  'DC',  'Difensore centrale',    20, 67],
+    ['dcc',  'DC',  'Difensore centrale',    50, 72],
+    ['dcd',  'DC',  'Difensore centrale',    80, 67],
+    ['cdc',  'CDC', 'Mediano',               50, 52],
+    ['es',   'ES',  'Esterno sinistro',      11, 33],
+    ['ccs',  'CC',  'Centrocampista',        37, 35],
+    ['ccd',  'CC',  'Centrocampista',        63, 35],
+    ['ed',   'ED',  'Esterno destro',        89, 33],
+    ['atts', 'ATT', 'Attaccante',            33, 13],
+    ['attd', 'ATT', 'Attaccante',            67, 13]
+  ];
+
+  function costruisciCampoRuoli(box) {
+    RUOLI.forEach(([casella, sigla, nome, x, y]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'casella';
+      b.dataset.v = casella;
+      b.dataset.ruolo = nome;
+      b.style.left = x + '%';
+      b.style.top  = y + '%';
+
+      const cerchio = document.createElement('span');
+      cerchio.className = 'casella-cerchio';
+      const s = document.createElement('span');
+      s.className = 'ruolo-sigla';
+      s.textContent = sigla;
+
+      const pieno = document.createElement('span');
+      pieno.className = 'casella-pieno';
+      pieno.textContent = 'pieno';
+
+      cerchio.append(s, pieno);
+      b.appendChild(cerchio);
+      box.appendChild(b);
+    });
+  }
+
+  /* I nomi dei ruoli senza doppioni: undici caselle, sette ruoli. */
+  const NOMI_RUOLI = [...new Set(RUOLI.map(r => r[2]))];
+
   /* ---------- MODULO CANDIDATURA: quattro passi ---------------- */
 
   const wizard = document.getElementById('wizard');
@@ -350,29 +409,6 @@
       Xbox:        'Il tuo Xbox Gamertag',
       PC:          'Il tuo ID Origin, Steam o Epic Games'
     };
-    /* IL 3-4-1-2, quello vero: le undici caselle della formazione,
-       con le stesse identiche coordinate. La fonte e
-       netlify/lib/formazione.mjs — se un giorno il modulo cambia, va
-       cambiato li e ricopiato qui, perche questa tab e pubblica e non
-       puo chiedere niente al server.
-
-       Undici caselle e sette ruoli: tre difensori centrali sono la
-       stessa cosa quando uno dice dove gioca, e due attaccanti pure.
-       Si tocca la casella, si salva il ruolo — e se uno tocca due
-       caselle dello stesso ruolo, il ruolo resta uno. */
-    const RUOLI = [
-      ['por',  'POR', 'Portiere',              50, 90],
-      ['dcs',  'DC',  'Difensore centrale',    20, 72],
-      ['dcc',  'DC',  'Difensore centrale',    50, 76],
-      ['dcd',  'DC',  'Difensore centrale',    80, 72],
-      ['es',   'ES',  'Esterno sinistro',      11, 50],
-      ['cdcs', 'CDC', 'Centrocampista',        37, 55],
-      ['cdcd', 'CDC', 'Centrocampista',        63, 55],
-      ['ed',   'ED',  'Esterno destro',        89, 50],
-      ['coc',  'COC', 'Trequartista',          50, 34],
-      ['atts', 'ATT', 'Attaccante',            33, 15],
-      ['attd', 'ATT', 'Attaccante',            67, 15]
-    ];
     // Competizioni reali in cui si puo aver militato, con le rispettive
     // divisioni: sono quelle del form precedente alla rifacitura grafica,
     // dove la scelta avveniva in un menu a tendina annidato.
@@ -393,6 +429,33 @@
     const TOT = 4;
 
     const $ = id => document.getElementById(id);
+
+    /* I ruoli dove la squadra e al completo, decisi dal capitano in
+       Gestione. Finche il server non risponde — o se non risponde —
+       restano tutti aperti: il controllo vero lo rifa lui all'invio. */
+    let chiusi = [];
+
+    function segnaChiusi(elenco) {
+      chiusi = NOMI_RUOLI.filter(r => Array.isArray(elenco) && elenco.includes(r));
+      // Chi aveva gia scelto un ruolo che nel frattempo si e riempito
+      // se lo ritrova tolto, e gli si dice perche.
+      const persi = RUOLI.filter(r => dati.ruoli.includes(r[0]) && chiusi.includes(r[2]));
+      dati.ruoli = dati.ruoli.filter(v => !persi.some(r => r[0] === v));
+      disegnaCampoRuoli();
+      if (persi.length) {
+        $('esito').textContent = persi[0][2] + ': adesso siamo al completo, scegli un altro ruolo.';
+        $('esito').style.color = '#ff9a4d';
+      }
+    }
+
+    async function caricaChiusi() {
+      try {
+        const r = await fetch('/api/candidature/ruoli');
+        if (r.ok) segnaChiusi((await r.json()).chiusi);
+      } catch { /* restano com'erano */ }
+    }
+
+    const tuttiPieni = () => chiusi.length === NOMI_RUOLI.length;
 
     // etichetta: se passata, e cio che si legge sul pulsante; il valore
     // salvato resta quello completo in data-v
@@ -454,42 +517,23 @@
     function disegnaCampoRuoli() {
       const box = $('ruoli');
 
-      if (!box.children.length) {
-        RUOLI.forEach(([casella, sigla, nome, x, y]) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'casella';
-          b.dataset.v = casella;
-          b.style.left = x + '%';
-          b.style.top  = y + '%';
-          b.setAttribute('aria-label', nome);
+      if (!box.children.length) costruisciCampoRuoli(box);
 
-          const cerchio = document.createElement('span');
-          cerchio.className = 'casella-cerchio';
-          const s = document.createElement('span');
-          s.className = 'ruolo-sigla';
-          s.textContent = sigla;
-          cerchio.appendChild(s);
-
-          b.appendChild(cerchio);
-          box.appendChild(b);
-        });
-      }
-
-      [...box.children].forEach(b =>
-        b.setAttribute('aria-pressed', String(dati.ruoli.includes(b.dataset.v))));
+      /* aria-disabled e non disabled: un bottone disabilitato non sente
+         il tocco, e chi prova a sceglierlo non saprebbe mai perche. */
+      [...box.children].forEach(b => {
+        const pieno = chiusi.includes(b.dataset.ruolo);
+        b.classList.toggle('pieno-ruolo', pieno);
+        b.setAttribute('aria-disabled', String(pieno));
+        b.setAttribute('aria-label', b.dataset.ruolo + (pieno ? ', al completo' : ''));
+        b.setAttribute('aria-pressed', String(dati.ruoli.includes(b.dataset.v)));
+      });
 
       $('nRuoli').textContent = dati.ruoli.length;
 
-      /* I nomi stanno sotto il campo e non sotto ogni cerchio: con
-         undici caselle e nomi lunghi il campo diventerebbe illeggibile,
-         e le sigle sono le stesse che la squadra usa in formazione.
-         Per esteso si scrive solo quello che si e scelto — che e
-         l'unica cosa che serve leggere. */
-      const scelti = ruoliPerEsteso();
-      $('ruoliScelti').textContent = scelti.length
-        ? scelti.join(' · ')
-        : 'Tocca dove giochi. POR portiere · DC difensore · ES ED esterni · CDC centrocampo · COC trequartista · ATT attacco';
+      /* Sotto il campo si scrive per esteso solo quello che si e scelto,
+         che e l'unica cosa che serve leggere. */
+      $('ruoliScelti').textContent = ruoliPerEsteso().join(' · ');
     }
 
     function vai(n) {
@@ -507,6 +551,7 @@
       $('invia').hidden = passo !== TOT;
       $('esito').textContent = '';
       if (passo === TOT) riepilogo();
+      if (passo === 2) caricaChiusi();
       wizard.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
@@ -514,7 +559,7 @@
       const esito = $('esito');
       if (passo === 1 && !dati.piatt) { esito.textContent = 'Scegli la piattaforma per continuare.'; esito.style.color = '#ff9a4d'; return false; }
       if (passo === 1 && !dati.id.trim()) { esito.textContent = 'Serve il tuo ID player.'; esito.style.color = '#ff9a4d'; $('idPlayer').focus(); return false; }
-      if (passo === 2 && !dati.ruoli.length) { esito.textContent = 'Indica almeno un ruolo.'; esito.style.color = '#ff9a4d'; return false; }
+      if (passo === 2 && !dati.ruoli.length) { esito.textContent = tuttiPieni() ? 'Adesso siamo al completo in tutti i ruoli.' : 'Indica almeno un ruolo.'; esito.style.color = '#ff9a4d'; return false; }
       return true;
     }
 
@@ -533,6 +578,13 @@
         const v = ch.dataset.v;
         const dove = ch.closest('#ruoli') ? 'ruoli' : ch.closest('#comp') ? 'comp' : 'giorni';
         const lista = dati[dove];
+        if (dove === 'ruoli' && chiusi.includes(ch.dataset.ruolo)) {
+          // Il perche e gia scritto nel cerchio: basta farlo notare.
+          ch.classList.remove('scossa');
+          void ch.offsetWidth;          // senza, la seconda volta non si muove
+          ch.classList.add('scossa');
+          return;
+        }
         const i = lista.indexOf(v);
         if (i > -1) lista.splice(i, 1);
         else if (dove === 'ruoli' && lista.length >= 2) {
@@ -640,6 +692,19 @@
           })
         });
         salvata = r.ok;
+        /* Il ruolo si e riempito mentre compilava. Non e un guasto,
+           quindi la mail non parte: si torna al campo a sceglierne un
+           altro, con tutto il resto gia scritto. */
+        if (r.status === 409) {
+          const d = await r.json().catch(() => ({}));
+          btn.disabled = false;
+          btn.textContent = testo;
+          segnaChiusi(d.chiusi);
+          vai(2);
+          esito.textContent = d.errore || 'Quel ruolo adesso è al completo: scegline un altro.';
+          esito.style.color = '#ff9a4d';
+          return;
+        }
       } catch { /* si prosegue con la mail */ }
 
       if (!window.emailjs) {
@@ -683,6 +748,7 @@
       }
     });
 
+    document.addEventListener('unisciti:aperta', caricaChiusi);
     disegna();
     vai(1);
   })();
@@ -998,7 +1064,7 @@
       else if (aperto === 'formazione') formazione.ricarica();
       else if (aperto === 'campionato') campionato.apri(zitto);
       else if (aperto === 'annunci')    annunci.apri(zitto);
-      else if (aperto === 'gestione')   { caricaRichieste(zitto); caricaCandidature(zitto); }
+      else if (aperto === 'gestione')   { caricaRichieste(zitto); caricaCandidature(zitto); caricaRuoli(zitto); }
     }
 
     document.addEventListener('visibilitychange', () => {
@@ -1063,7 +1129,7 @@
       pannello(dove);
       if (dove === 'annunci') annunci.apri();
 
-      if (gestisce) { caricaRichieste(); caricaCandidature(true); }
+      if (gestisce) { caricaRichieste(); caricaCandidature(true); caricaRuoli(true); }
       convocazioni.avvia(utente);
     }
 
@@ -1270,6 +1336,57 @@
       ['telefono', 'Telefono'],
       ['note',   'Note']
     ];
+
+    /* ---- quali ruoli si possono scegliere in "Unisciti" ---- */
+
+    function disegnaRuoli(chiusi) {
+      const box = $('ruoliGestione');
+      if (!box.children.length) {
+        // Le linee si copiano dal campo del modulo: un disegno solo.
+        $('campoGestione').prepend(document.querySelector('#campoRuoli .campo-linee').cloneNode(true));
+        costruisciCampoRuoli(box);
+      }
+      [...box.children].forEach(b => {
+        const pieno = chiusi.includes(b.dataset.ruolo);
+        b.classList.toggle('pieno-ruolo', pieno);
+        b.setAttribute('aria-pressed', String(!pieno));
+        b.setAttribute('aria-label', b.dataset.ruolo + (pieno ? ', al completo' : ', aperto'));
+      });
+      $('ruoliConta').textContent = !chiusi.length ? 'tutti aperti'
+        : chiusi.length === NOMI_RUOLI.length ? 'tutti al completo'
+        : chiusi.length + ' al completo';
+      $('ruoliConta').classList.toggle('on', !chiusi.length);
+    }
+
+    async function caricaRuoli(zitto) {
+      const r = await chiama('/api/candidature/ruoli');
+      if (r.ok) disegnaRuoli(r.dati.chiusi || []);
+      else if (!zitto) esito($('ruoliEsito'), r.dati.errore || 'Non riesco a leggere i ruoli.');
+    }
+
+    /* Un tocco alla volta: finche il server non ha risposto il campo sta
+       fermo, cosi quello che si vede e sempre quello che e salvato. */
+    let ruoliInCorso = false;
+    $('ruoliGestione').addEventListener('click', async e => {
+      const b = e.target.closest('.casella');
+      if (!b || ruoliInCorso) return;
+      const ruolo = b.dataset.ruolo;
+      const aperto = b.classList.contains('pieno-ruolo');
+
+      ruoliInCorso = true;
+      esito($('ruoliEsito'), 'Salvo…', true);
+      const r = await chiama('/api/candidature/ruoli', { ruolo, aperto });
+      ruoliInCorso = false;
+
+      if (!r.ok) {
+        esito($('ruoliEsito'), r.dati.errore || 'Non salvato. Riprova.');
+        return;
+      }
+      disegnaRuoli(r.dati.chiusi);
+      esito($('ruoliEsito'), ruolo + (aperto
+        ? ': riaperto. In «Unisciti» si può scegliere di nuovo.'
+        : ': al completo. In «Unisciti» adesso è grigio.'), true);
+    });
 
     async function caricaCandidature(zitto) {
       const r = await chiama('/api/candidature/elenco');
