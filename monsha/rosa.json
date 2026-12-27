@@ -11,6 +11,12 @@
       "descrizione_estesa": "Portiere con grosse crisi di identità, impersonifica le anime di grandi portieri del passato, soprattutto quelli Laziali! Con i suoi miracoli impossibili, i lanci lunghi e le improvvisate in mezzo al campo, fa impazzire i tifosi...e il Cap"
     },
     {
+      "nick": "TheKingFede8", "img": "kingfede.jpeg", "ruolo": "Portiere", "reparto": "portieri",
+      "epiteto": "Il Re 👑",
+      "punti": ["La porta è il suo regno", "Pugno sul petto e sguardo fiero", "Per passare serve il suo permesso"],
+      "descrizione_estesa": "IL RE 👑 La porta è il suo regno: pugno sul petto, sguardo fiero, e per passare serve il suo permesso."
+    },
+    {
       "nick": "fra_occhio_08", "img": "Fraocchio.jpeg", "ruolo": "Difensore", "reparto": "difensori",
       "epiteto": "Il Clone 👥",
       "punti": ["Difensore aggressivo, nemesi del Capitano", "Sale in attacco e puntualmente incide", "Bomber per caso 🥅"],
