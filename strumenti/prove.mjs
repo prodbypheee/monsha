@@ -18,7 +18,8 @@ import {
 import { fraGiorni, rispostaAmmessa, riceveIlRiepilogo, daConvocare, destinatariRiepilogo,
   attesaSollecito, PAUSA_SOLLECITO_MS, fasciaDi, validitaDi, secondiAlProssimo, approvati, oraArrivo, scorriOra, ORA_DEFAULT, oraTardi }
   from '../netlify/lib/convocazioni.mjs';
-import { CASELLE, verificaSchieramento, soloPresenti, partitaValida, PARTITE }
+import { readFileSync } from 'node:fs';
+import { CASELLE, traduciCaselle, verificaSchieramento, soloPresenti, partitaValida, PARTITE }
   from '../netlify/lib/formazione.mjs';
 import { ordinaEventi, trovaNoi, raccogliStatistiche, piatto, nomeSerie }
   from '../netlify/lib/campionato.mjs';
@@ -312,9 +313,28 @@ const PRESENTI = ['Pippo', 'Dino', 'Mimmo', 'Bomber', 'Icona', 'Sconosciuto'];
 
 prova('uno schieramento giusto passa', () => {
   const r = verificaSchieramento(
-    { por: 'Pippo', dcc: 'Dino', cdcs: 'Mimmo', atts: 'Bomber' }, PRESENTI);
+    { por: 'Pippo', dcc: 'Dino', ccs: 'Mimmo', atts: 'Bomber' }, PRESENTI);
   assert.equal(r.errore, undefined);
-  assert.deepEqual(r.schieramento, { por: 'Pippo', dcc: 'Dino', cdcs: 'Mimmo', atts: 'Bomber' });
+  assert.deepEqual(r.schieramento, { por: 'Pippo', dcc: 'Dino', ccs: 'Mimmo', atts: 'Bomber' });
+});
+
+prova('le caselle del modulo di prima si traducono, e nessuno sparisce', () => {
+  const vecchia = { por: 'Pippo', cdcs: 'Mimmo', cdcd: 'Dino', coc: 'Bomber' };
+  const attesa  = { por: 'Pippo', ccs: 'Mimmo', ccd: 'Dino', cdc: 'Bomber' };
+  assert.deepEqual(traduciCaselle(vecchia), attesa);
+  assert.deepEqual(traduciCaselle(attesa), attesa);
+  assert.deepEqual(traduciCaselle(null), {});
+  assert.deepEqual(verificaSchieramento(vecchia, PRESENTI).schieramento, attesa);
+});
+
+prova('il campo di "Unisciti" e quello della formazione', () => {
+  /* Sono due copie, perche quella pagina e pubblica: qui si controlla
+     che non si allontanino. */
+  const app = readFileSync(new URL('../monsha/app.js', import.meta.url), 'utf8');
+  const righe = [...app.matchAll(/\['(\w+)',\s*'([A-Z]+)',\s*'([^']+)',\s*(\d+),\s*(\d+)\]/g)];
+  assert.deepEqual(righe.map(r => [r[1], r[2], +r[4], +r[5]]),
+    CASELLE.map(c => [c.id, c.eti, c.x, c.y]));
+  assert.deepEqual([...new Set(righe.map(r => r[3]))].sort(), RUOLI_PROVINO.map(r => r[0]).sort());
 });
 
 prova('chi non ha segnato presente non entra', () => {
@@ -376,13 +396,13 @@ prova('roba che non e un oggetto viene rifiutata', () => {
     assert.match(verificaSchieramento(v, PRESENTI).errore, /non valida/));
 });
 
-prova('il 3-4-1-2 ha undici caselle e nessuna doppia', () => {
+prova('il 3-1-4-2 ha undici caselle e nessuna doppia', () => {
   assert.equal(CASELLE.length, 11);
   assert.equal(new Set(CASELLE.map(c => c.id)).size, 11);
   const per = r => CASELLE.filter(c => c.reparto === r).length;
   assert.equal(per('portieri'), 1);
   assert.equal(per('difensori'), 3);
-  assert.equal(per('centrocampisti'), 5);   // due centrali, due esterni, il trequartista
+  assert.equal(per('centrocampisti'), 5);   // il mediano, due centrali, due esterni
   assert.equal(per('attaccanti'), 2);
 });
 
@@ -478,8 +498,8 @@ prova('i sette ruoli del provino sono quelli del modulo pubblico', () => {
      undici caselle, ma i tre difensori centrali sono un ruolo solo e
      i due attaccanti pure. */
   assert.deepEqual(RUOLI_PROVINO.map(r => r[0]), [
-    'Portiere', 'Difensore centrale', 'Esterno sinistro', 'Esterno destro',
-    'Centrocampista', 'Trequartista', 'Attaccante'
+    'Portiere', 'Difensore centrale', 'Mediano', 'Esterno sinistro',
+    'Esterno destro', 'Centrocampista', 'Attaccante'
   ]);
 });
 

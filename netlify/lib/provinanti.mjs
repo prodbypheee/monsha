@@ -35,12 +35,17 @@ const PREFISSO = 'provinanti/';
 export const RUOLI = [
   ['Portiere',           'portieri'],
   ['Difensore centrale', 'difensori'],
+  ['Mediano',            'centrocampisti'],
   ['Esterno sinistro',   'centrocampisti'],
   ['Esterno destro',     'centrocampisti'],
   ['Centrocampista',     'centrocampisti'],
-  ['Trequartista',       'centrocampisti'],
   ['Attaccante',         'attaccanti']
 ];
+
+/* Ruoli che non si propongono piu ma che stanno scritti nelle
+   candidature arrivate prima: quelle persone si devono poter mettere
+   in campo lo stesso. */
+const RUOLI_DI_PRIMA = [['Trequartista', 'centrocampisti']];
 
 export const LUNGHEZZA_ID = 60;
 
@@ -49,7 +54,7 @@ export const LUNGHEZZA_ID = 60;
 export const MAX_RUOLI = 2;
 
 export const repartoDi = nome => {
-  const v = RUOLI.find(r => r[0] === nome);
+  const v = [...RUOLI, ...RUOLI_DI_PRIMA].find(r => r[0] === nome);
   return v ? v[1] : null;
 };
 

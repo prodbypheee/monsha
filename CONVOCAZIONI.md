@@ -363,8 +363,10 @@ risposta sincera.
 ## 4-bis. La formazione
 
 Una tab a parte dentro l'area riservata, con un campo visto dall'alto e
-il **3-4-1-2**: portiere, tre centrali, due esterni e due centrali di
-centrocampo, un trequartista, due punte.
+il **3-1-4-2**: portiere, tre centrali, un mediano, due esterni e due
+centrali di centrocampo, due punte. Le formazioni salvate col 3-4-1-2 di
+prima si leggono lo stesso: il trequartista passa nella casella del
+mediano.
 
 **La compila chi può convocare** — capitano, amministrazione,
 amministratore. Tutti gli altri la vedono e basta: le caselle non si
@@ -712,7 +714,7 @@ mandi la cosa giusta — che è la metà di cui rispondiamo noi.
 |---|---|
 | `netlify/lib/comune.mjs` | sessione, cookie, utenti, date italiane — condiviso |
 | `netlify/lib/convocazioni.mjs` | giorni e risposte nell'archivio |
-| `netlify/lib/formazione.mjs` | il 3-4-1-2, le undici caselle e le loro regole |
+| `netlify/lib/formazione.mjs` | il 3-1-4-2, le undici caselle e le loro regole |
 | `netlify/lib/provinanti.mjs` | chi viene a fare una prova, e in che ruoli |
 | `netlify/lib/annunci.mjs` | la bacheca: testo, freno di un minuto, cancellazioni |
 | `netlify/functions/annunci.mjs` | le API `/api/annunci/:azione` |

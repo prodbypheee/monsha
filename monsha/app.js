@@ -346,7 +346,7 @@
      Lo usano in due: il modulo in "Unisciti", per scegliere, e la
      Gestione, per dire quali ruoli sono al completo. */
 
-  /* IL 3-4-1-2, quello vero: le undici caselle della formazione,
+  /* IL 3-1-4-2, quello vero: le undici caselle della formazione,
      con le stesse identiche coordinate. La fonte e
      netlify/lib/formazione.mjs — se un giorno il modulo cambia, va
      cambiato li e ricopiato qui, perche questa tab e pubblica e non
@@ -358,16 +358,16 @@
      caselle dello stesso ruolo, il ruolo resta uno. */
   const RUOLI = [
     ['por',  'POR', 'Portiere',              50, 90],
-    ['dcs',  'DC',  'Difensore centrale',    20, 72],
-    ['dcc',  'DC',  'Difensore centrale',    50, 76],
-    ['dcd',  'DC',  'Difensore centrale',    80, 72],
-    ['es',   'ES',  'Esterno sinistro',      11, 50],
-    ['cdcs', 'CDC', 'Centrocampista',        37, 55],
-    ['cdcd', 'CDC', 'Centrocampista',        63, 55],
-    ['ed',   'ED',  'Esterno destro',        89, 50],
-    ['coc',  'COC', 'Trequartista',          50, 34],
-    ['atts', 'ATT', 'Attaccante',            33, 15],
-    ['attd', 'ATT', 'Attaccante',            67, 15]
+    ['dcs',  'DC',  'Difensore centrale',    20, 67],
+    ['dcc',  'DC',  'Difensore centrale',    50, 72],
+    ['dcd',  'DC',  'Difensore centrale',    80, 67],
+    ['cdc',  'CDC', 'Mediano',               50, 52],
+    ['es',   'ES',  'Esterno sinistro',      11, 33],
+    ['ccs',  'CC',  'Centrocampista',        37, 35],
+    ['ccd',  'CC',  'Centrocampista',        63, 35],
+    ['ed',   'ED',  'Esterno destro',        89, 33],
+    ['atts', 'ATT', 'Attaccante',            33, 13],
+    ['attd', 'ATT', 'Attaccante',            67, 13]
   ];
 
   function costruisciCampoRuoli(box) {

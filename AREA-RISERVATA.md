@@ -255,7 +255,8 @@ ruolo diventa grigio, sbarrato, con scritto «pieno»: non si può
 scegliere.
 
 I tre difensori centrali sono un ruolo solo e si chiudono insieme, così
-i due centrocampisti e i due attaccanti. Il controllo lo rifà il server
+i due centrocampisti (CC) e i due attaccanti. Il mediano (CDC) è un
+ruolo a parte. Il controllo lo rifà il server
 all'invio: chi aveva la pagina aperta da prima torna al campo, con il
 resto del modulo ancora compilato, e la mail non parte.
 
